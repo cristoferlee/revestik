@@ -11,6 +11,7 @@ public sealed class SupplierServiceTests
     public async Task CreateUpdateDeactivateReactivate_PreservesSupplier()
     {
         await using var dbContext = CreateDbContext();
+        await using var databaseCleanup = new InMemoryTestDatabaseCleanup(dbContext);
         var service = new SupplierService(dbContext);
 
         var created = await service.CreateAsync(
@@ -53,6 +54,7 @@ public sealed class SupplierServiceTests
     public async Task GetPage_SearchesByNameAndOrdersAlphabetically()
     {
         await using var dbContext = CreateDbContext();
+        await using var databaseCleanup = new InMemoryTestDatabaseCleanup(dbContext);
         var service = new SupplierService(dbContext);
 
         await service.CreateAsync(
@@ -84,6 +86,7 @@ public sealed class SupplierServiceTests
     public async Task GetPage_ExcludesInactiveByDefault()
     {
         await using var dbContext = CreateDbContext();
+        await using var databaseCleanup = new InMemoryTestDatabaseCleanup(dbContext);
         var service = new SupplierService(dbContext);
 
         var created = await service.CreateAsync(

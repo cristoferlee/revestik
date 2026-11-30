@@ -15,6 +15,7 @@ public sealed class InventoryCostResolutionServiceTests
     public async Task ResolveAsync_MovesLayerOutOfUnknownCostSummary()
     {
         await using var dbContext = CreateDbContext();
+        await using var databaseCleanup = new InMemoryTestDatabaseCleanup(dbContext);
 
         var unit = new UnitOfMeasure
         {

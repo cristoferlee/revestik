@@ -21,6 +21,7 @@ public sealed class ElectronicDocumentOtherFiscalImportTests
         ElectronicDocumentType expectedType)
     {
         await using var db = CreateDb();
+        await using var inMemoryCleanup = new InMemoryTestDatabaseCleanup(db);
         await SeedUser(db);
 
         var parsed = FiscalDocument(kind);
@@ -51,6 +52,7 @@ public sealed class ElectronicDocumentOtherFiscalImportTests
     public async Task Import_ReceivedDocumentAddressedElsewhere_IsRejected()
     {
         await using var db = CreateDb();
+        await using var inMemoryCleanup = new InMemoryTestDatabaseCleanup(db);
         await SeedUser(db);
 
         var parsed = FiscalDocument(
@@ -77,6 +79,7 @@ public sealed class ElectronicDocumentOtherFiscalImportTests
     public async Task Import_FiscalEvidence_RejectsDuplicateClave()
     {
         await using var db = CreateDb();
+        await using var inMemoryCleanup = new InMemoryTestDatabaseCleanup(db);
         await SeedUser(db);
 
         var service = Service(

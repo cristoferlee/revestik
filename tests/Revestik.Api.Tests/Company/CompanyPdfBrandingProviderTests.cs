@@ -26,6 +26,7 @@ public sealed class CompanyPdfBrandingProviderTests
     public async Task DraftQuotation_UsesCurrentProfile_NotLegacyIdentity()
     {
         await using var db = CreateDatabase();
+        await using var inMemoryCleanup = new InMemoryTestDatabaseCleanup(db);
         Seed(db);
         var provider = CreateProvider(db);
         var result = await provider.ForQuotationAsync(1, CancellationToken.None);
@@ -37,6 +38,7 @@ public sealed class CompanyPdfBrandingProviderTests
     public async Task IssuedQuotation_UsesHistoricalSnapshot_AfterProfileChanges()
     {
         await using var db = CreateDatabase();
+        await using var inMemoryCleanup = new InMemoryTestDatabaseCleanup(db);
         Seed(db);
         var provider = CreateProvider(db);
         var before = await provider.ForQuotationAsync(2, CancellationToken.None);
@@ -54,6 +56,7 @@ public sealed class CompanyPdfBrandingProviderTests
     public async Task LegacyIssuedSale_UsesOriginalCompanyOptions()
     {
         await using var db = CreateDatabase();
+        await using var inMemoryCleanup = new InMemoryTestDatabaseCleanup(db);
         Seed(db);
         var result = await CreateProvider(db).ForSaleAsync(1, CancellationToken.None);
         Assert.NotNull(result);
@@ -65,6 +68,7 @@ public sealed class CompanyPdfBrandingProviderTests
     public async Task IssuedSale_UsesHistoricalIdentity_NotCurrentProfile()
     {
         await using var db = CreateDatabase();
+        await using var inMemoryCleanup = new InMemoryTestDatabaseCleanup(db);
         Seed(db);
         var result = await CreateProvider(db).ForSaleAsync(2, CancellationToken.None);
         Assert.NotNull(result);
@@ -76,6 +80,7 @@ public sealed class CompanyPdfBrandingProviderTests
     public async Task MissingHistoricalLogo_ThrowsInsteadOfUsingCurrentLogo()
     {
         await using var db = CreateDatabase();
+        await using var inMemoryCleanup = new InMemoryTestDatabaseCleanup(db);
         Seed(db);
         var historical = await db.Sales.SingleAsync(s => s.Id == 2);
         historical.CompanyIdentitySnapshotJson = CompanyDocumentIdentitySnapshotSerializer.Serialize(
@@ -92,6 +97,7 @@ public sealed class CompanyPdfBrandingProviderTests
     public async Task InvalidHistoricalIdentity_UsesDistinctSnapshotException(string json)
     {
         await using var db = CreateDatabase();
+        await using var inMemoryCleanup = new InMemoryTestDatabaseCleanup(db);
         Seed(db);
         var sale = await db.Sales.SingleAsync(x => x.Id == 2);
         sale.CompanyIdentitySnapshotJson = json;

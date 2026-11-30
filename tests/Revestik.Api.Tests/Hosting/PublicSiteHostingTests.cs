@@ -6,8 +6,8 @@ using Revestik.Public.Services;
 namespace Revestik.Api.Tests.Hosting;
 
 [Collection("Isolated production hosting tests")]
-public sealed class PublicSiteHostingTests(ProductionHttpHostFixture fixture)
-    : IClassFixture<ProductionHttpHostFixture>
+public sealed class PublicSiteHostingTests(PublicSiteHostingTests.SiteHostFixture fixture)
+    : IClassFixture<PublicSiteHostingTests.SiteHostFixture>
 {
     [Theory]
     [InlineData("/es/proyectos")]
@@ -15,7 +15,9 @@ public sealed class PublicSiteHostingTests(ProductionHttpHostFixture fixture)
     [InlineData("/de/projekte")]
     public async Task PublicSsrRoutes_RenderHtmlWithoutAuthentication(string path)
     {
-        using var client = fixture.Factory.CreateClient(new WebApplicationFactoryClientOptions
+        var factory = fixture.HealthyProjectsFactory;
+
+        using var client = factory.CreateClient(new WebApplicationFactoryClientOptions
         {
             BaseAddress = new Uri("https://localhost"),
             AllowAutoRedirect = false
@@ -369,6 +371,36 @@ public sealed class PublicSiteHostingTests(ProductionHttpHostFixture fixture)
             }
 
             return Task.FromResult(new HttpResponseMessage(HttpStatusCode.NotFound));
+        }
+    }
+
+    // Own both factories within the existing nonparallel production collection.
+    // Restore process configuration only after the additional host is disposed.
+    public sealed class SiteHostFixture : IAsyncLifetime
+    {
+        private readonly ProductionHttpHostFixture production = new();
+
+        public RevestikWebApplicationFactory Factory => production.Factory;
+
+        public RevestikWebApplicationFactory HealthyProjectsFactory { get; } = new(
+            "Production",
+            customizeTestServices: services =>
+                services.AddHttpClient<PublicProjectsReader>()
+                    .ConfigurePrimaryHttpMessageHandler(() =>
+                        new SeoHealthyPublicHttpHandler()));
+
+        public Task InitializeAsync() => production.InitializeAsync();
+
+        public async Task DisposeAsync()
+        {
+            try
+            {
+                await HealthyProjectsFactory.DisposeAsync();
+            }
+            finally
+            {
+                await production.DisposeAsync();
+            }
         }
     }
 

@@ -16,6 +16,7 @@ public sealed class InventoryServiceAdjustmentTests
     public async Task AdjustStock_Increase_CalculatesMovementFromCurrentStock()
     {
         await using var dbContext = CreateDbContext();
+        await using var databaseCleanup = new InMemoryTestDatabaseCleanup(dbContext);
         var product = await SeedInitializedProductAsync(
             dbContext,
             currentStock: 5m);
@@ -53,6 +54,7 @@ public sealed class InventoryServiceAdjustmentTests
     public async Task AdjustStock_Decrease_CalculatesMovementFromCurrentStock()
     {
         await using var dbContext = CreateDbContext();
+        await using var databaseCleanup = new InMemoryTestDatabaseCleanup(dbContext);
         var product = await SeedInitializedProductAsync(
             dbContext,
             currentStock: 10m);
@@ -82,6 +84,7 @@ public sealed class InventoryServiceAdjustmentTests
     public async Task AdjustStock_WithSameStock_Throws()
     {
         await using var dbContext = CreateDbContext();
+        await using var databaseCleanup = new InMemoryTestDatabaseCleanup(dbContext);
         var product = await SeedInitializedProductAsync(
             dbContext,
             currentStock: 5m);
@@ -105,6 +108,7 @@ public sealed class InventoryServiceAdjustmentTests
     public async Task AdjustStock_WithoutInitialStock_Throws()
     {
         await using var dbContext = CreateDbContext();
+        await using var databaseCleanup = new InMemoryTestDatabaseCleanup(dbContext);
         var product = await SeedProductAsync(dbContext);
         var service = new InventoryService(dbContext);
 
@@ -125,6 +129,7 @@ public sealed class InventoryServiceAdjustmentTests
     public async Task AdjustStock_FractionForWholeUnitProduct_Throws()
     {
         await using var dbContext = CreateDbContext();
+        await using var databaseCleanup = new InMemoryTestDatabaseCleanup(dbContext);
         var product = await SeedInitializedProductAsync(
             dbContext,
             currentStock: 5m,

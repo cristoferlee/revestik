@@ -15,6 +15,7 @@ public sealed class ProjectDashboardSummaryTests
             new DbContextOptionsBuilder<RevestikDbContext>()
                 .UseInMemoryDatabase($"dash04-{Guid.NewGuid():N}")
                 .Options);
+        await using var inMemoryCleanup = new InMemoryTestDatabaseCleanup(db);
 
         db.Set<Project>().AddRange(
             new Project { Id = 1, CustomerId = 1, Name = "Open CRC", Status = ProjectStatus.Active,

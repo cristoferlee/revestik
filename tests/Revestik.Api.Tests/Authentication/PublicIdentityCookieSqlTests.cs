@@ -20,23 +20,13 @@ using Revestik.Shared.Authentication;
 namespace Revestik.Api.Tests.Authentication;
 
 public sealed class PublicIdentityCookieSqlTests(
-    SqlServerIntegrationTestFixture fixture)
-    : IClassFixture<SqlServerIntegrationTestFixture>
+    PublicIdentityCookieSqlHostFixture hostFixture)
+    : IClassFixture<PublicIdentityCookieSqlHostFixture>
 {
-    private RevestikWebApplicationFactory CreateFactory() =>
-        new("Development",
-            databaseConnectionString: fixture.ConnectionString,
-            customizeTestServices: services =>
-            {
-                services.PostConfigure<AuthenticationOptions>(options =>
-                {
-                    options.DefaultAuthenticateScheme =
-                        IdentityConstants.ApplicationScheme;
+    private readonly SqlServerIntegrationTestFixture fixture = hostFixture.Sql;
 
-                    options.DefaultChallengeScheme =
-                        IdentityConstants.ApplicationScheme;
-                });
-            });
+    private RevestikWebApplicationFactory CreateFactory() =>
+        hostFixture.CreateFactory();
 
     private static void SetLogin(
         RevestikWebApplicationFactory factory,
@@ -50,6 +40,29 @@ public sealed class PublicIdentityCookieSqlTests(
 
         configuration[PublicAuthenticationRules.RegistrationEnabledKey] =
             "false";
+    }
+
+    private sealed class PublicConfigurationReset : IDisposable
+    {
+        private readonly IConfiguration configuration;
+        private readonly string? loginEnabled;
+        private readonly string? registrationEnabled;
+        private readonly string? sessionVersion;
+
+        public PublicConfigurationReset(RevestikWebApplicationFactory factory)
+        {
+            configuration = factory.Services.GetRequiredService<IConfiguration>();
+            loginEnabled = configuration[PublicAuthenticationRules.LoginEnabledKey];
+            registrationEnabled = configuration[PublicAuthenticationRules.RegistrationEnabledKey];
+            sessionVersion = configuration[PublicAuthenticationRules.SessionVersionKey];
+        }
+
+        public void Dispose()
+        {
+            configuration[PublicAuthenticationRules.LoginEnabledKey] = loginEnabled;
+            configuration[PublicAuthenticationRules.RegistrationEnabledKey] = registrationEnabled;
+            configuration[PublicAuthenticationRules.SessionVersionKey] = sessionVersion;
+        }
     }
 
     private static HttpClient CreateClient(
@@ -152,7 +165,7 @@ public sealed class PublicIdentityCookieSqlTests(
     [Fact]
     public async Task ExistingCustomer_CanAccessWhenRegistrationIsClosed()
     {
-        using var factory = CreateFactory();
+        var factory = hostFixture.SharedFactory;
         SetLogin(factory, true);
 
         var user = await CreateUserAsync(factory, RoleNames.PublicCustomer);
@@ -222,7 +235,7 @@ public sealed class PublicIdentityCookieSqlTests(
     [Fact]
     public async Task RevokedSecurityStamp_RejectsPreviouslyIssuedCookie()
     {
-        using var factory = CreateFactory();
+        var factory = hostFixture.SharedFactory;
         SetLogin(factory, true);
 
         var user = await CreateUserAsync(factory, RoleNames.PublicCustomer);
@@ -253,7 +266,7 @@ public sealed class PublicIdentityCookieSqlTests(
     [Fact]
     public async Task ExpiredPublicCookie_IsRejected()
     {
-        using var factory = CreateFactory();
+        var factory = hostFixture.SharedFactory;
         SetLogin(factory, true);
 
         var user = await CreateUserAsync(factory, RoleNames.PublicCustomer);
@@ -271,7 +284,7 @@ public sealed class PublicIdentityCookieSqlTests(
     [Fact]
     public async Task MixedPublicAndAdministrativeRoles_AreRejected()
     {
-        using var factory = CreateFactory();
+        var factory = hostFixture.SharedFactory;
         SetLogin(factory, true);
 
         var user = await CreateUserAsync(
@@ -293,7 +306,7 @@ public sealed class PublicIdentityCookieSqlTests(
     [Fact]
     public async Task SecurityStampRefresh_DoesNotExtendPublicExpiry()
     {
-        using var factory = CreateFactory();
+        var factory = hostFixture.SharedFactory;
         SetLogin(factory, true);
 
         var user = await CreateUserAsync(factory, RoleNames.PublicCustomer);
@@ -1103,7 +1116,7 @@ public sealed class PublicIdentityCookieSqlTests(
     public async Task InvalidEmployeeRoleCombination_IsRejected(
         string? first, string? second)
     {
-        using var factory = CreateFactory();
+        var factory = hostFixture.SharedFactory;
         SetLogin(factory, true);
 
         var roles = new[] { first, second }
@@ -1147,7 +1160,8 @@ public sealed class PublicIdentityCookieSqlTests(
     public async Task InvalidPublicSessionConfiguration_DoesNotAffectEmployees(
         string invalidVersion)
     {
-        using var factory = CreateFactory();
+        var factory = hostFixture.InvalidSessionFactory;
+        using var configurationReset = new PublicConfigurationReset(factory);
         SetLogin(factory, true);
 
         var configuration = factory.Services
@@ -1240,7 +1254,8 @@ public sealed class PublicIdentityCookieSqlTests(
     public async Task PublicCallback_RejectsObsoleteOrWrongIntentExternalTicket(
         string intent, string version, bool enabled, int status)
     {
-        using var factory = CreateFactory();
+        var factory = hostFixture.CallbackFactory;
+        using var configurationReset = new PublicConfigurationReset(factory);
         SetLogin(factory, enabled);
         var config = factory.Services.GetRequiredService<IConfiguration>();
         config[PublicAuthenticationRules.SessionVersionKey] = "2";
@@ -1275,5 +1290,82 @@ public sealed class PublicIdentityCookieSqlTests(
         Assert.DoesNotContain(cookies!, x => x.StartsWith(application.Cookie.Name + "=", StringComparison.Ordinal));
         await using var db = fixture.CreateDbContext();
         Assert.False(await db.Users.AnyAsync(x => x.Email == email));
+    }
+}
+
+/// <summary>
+/// Owns the class SQL database and three lazily created hosts for compatible
+/// groups of sequential cases. Other cases own their hosts.
+/// </summary>
+public sealed class PublicIdentityCookieSqlHostFixture : IAsyncLifetime
+{
+    public SqlServerIntegrationTestFixture Sql { get; } = new();
+
+    private RevestikWebApplicationFactory? sharedFactory;
+    private RevestikWebApplicationFactory? invalidSessionFactory;
+    private RevestikWebApplicationFactory? callbackFactory;
+    private bool sqlInitialized;
+
+    // xUnit executes cases within this test class sequentially.
+    internal RevestikWebApplicationFactory SharedFactory =>
+        sharedFactory ??= CreateFactory();
+
+    // Keep mutable session-version tests and rate-limited callbacks separate
+    // from each other and from the default shared authentication host.
+    internal RevestikWebApplicationFactory InvalidSessionFactory =>
+        invalidSessionFactory ??= CreateFactory();
+
+    internal RevestikWebApplicationFactory CallbackFactory =>
+        callbackFactory ??= CreateFactory();
+
+    internal RevestikWebApplicationFactory CreateFactory() =>
+        new("Development",
+            databaseConnectionString: Sql.ConnectionString,
+            customizeTestServices: services =>
+            {
+                services.PostConfigure<AuthenticationOptions>(options =>
+                {
+                    options.DefaultAuthenticateScheme =
+                        IdentityConstants.ApplicationScheme;
+
+                    options.DefaultChallengeScheme =
+                        IdentityConstants.ApplicationScheme;
+                });
+            });
+
+    public async Task InitializeAsync()
+    {
+        await Sql.InitializeAsync();
+        sqlInitialized = true;
+    }
+
+    public async Task DisposeAsync()
+    {
+        try
+        {
+            if (sharedFactory is not null)
+                await sharedFactory.DisposeAsync();
+        }
+        finally
+        {
+            try
+            {
+                if (invalidSessionFactory is not null)
+                    await invalidSessionFactory.DisposeAsync();
+            }
+            finally
+            {
+                try
+                {
+                    if (callbackFactory is not null)
+                        await callbackFactory.DisposeAsync();
+                }
+                finally
+                {
+                    if (sqlInitialized)
+                        await Sql.DisposeAsync();
+                }
+            }
+        }
     }
 }

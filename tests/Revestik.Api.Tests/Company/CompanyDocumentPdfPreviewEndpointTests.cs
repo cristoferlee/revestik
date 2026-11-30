@@ -12,26 +12,53 @@ namespace Revestik.Api.Tests.Company;
 /// Tests the actual preview route through the HTTP host, auth, antiforgery and SQL.
 /// Each fixture owns its SQL database; no production data is touched.
 /// </summary>
-public sealed class CompanyDocumentPdfPreviewEndpointTests : IAsyncLifetime
+public sealed class CompanyDocumentPdfPreviewEndpointTests(CompanyDocumentPdfPreviewEndpointTests.PreviewHostFixture fixture)
+    : IClassFixture<CompanyDocumentPdfPreviewEndpointTests.PreviewHostFixture>, IAsyncLifetime
 {
-    private readonly SqlServerIntegrationTestFixture sql = new();
-    private RevestikWebApplicationFactory factory = null!;
+    private SqlServerIntegrationTestFixture sql => fixture.Sql;
+    private RevestikWebApplicationFactory factory => fixture.Factory;
     private HttpClient admin = null!;
+
+    public sealed class PreviewHostFixture : IAsyncLifetime
+    {
+        internal SqlServerIntegrationTestFixture Sql { get; } = new();
+        internal RevestikWebApplicationFactory Factory { get; private set; } = null!;
+        private bool sqlInitialized;
+
+        public async Task InitializeAsync()
+        {
+            await Sql.InitializeAsync();
+            sqlInitialized = true;
+            Factory = new RevestikWebApplicationFactory("Development", Sql.ConnectionString);
+        }
+
+        public async Task DisposeAsync()
+        {
+            try
+            {
+                if (Factory is not null)
+                    await Factory.DisposeAsync();
+            }
+            finally
+            {
+                if (sqlInitialized)
+                    await Sql.DisposeAsync();
+            }
+        }
+    }
 
     private const string Route = "/api/settings/document-pdf/preview";
 
-    public async Task InitializeAsync()
+    public Task InitializeAsync()
     {
-        await sql.InitializeAsync();
-        factory = new RevestikWebApplicationFactory("Development", sql.ConnectionString);
         admin = NewClient("Administrator");
+        return Task.CompletedTask;
     }
 
-    public async Task DisposeAsync()
+    public Task DisposeAsync()
     {
-        admin.Dispose();
-        await factory.DisposeAsync();
-        await sql.DisposeAsync();
+        admin?.Dispose();
+        return Task.CompletedTask;
     }
 
     private HttpClient NewClient(string? role)

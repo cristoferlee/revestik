@@ -16,6 +16,7 @@ public sealed class InventoryPhysicalCountServiceTests
     public async Task Start_SnapshotsActiveProductsWithoutChangingStock()
     {
         await using var db = CreateDb();
+        await using var databaseCleanup = new InMemoryTestDatabaseCleanup(db);
         await EnsureUserAsync(db);
 
         var active = await SeedProductAsync(
@@ -57,6 +58,7 @@ public sealed class InventoryPhysicalCountServiceTests
     public async Task Start_WithoutActiveProducts_Throws()
     {
         await using var db = CreateDb();
+        await using var databaseCleanup = new InMemoryTestDatabaseCleanup(db);
         await EnsureUserAsync(db);
 
         var service = CreateService(db);
@@ -72,6 +74,7 @@ public sealed class InventoryPhysicalCountServiceTests
     public async Task UpdateLines_SavesCountsWithoutChangingInventory()
     {
         await using var db = CreateDb();
+        await using var databaseCleanup = new InMemoryTestDatabaseCleanup(db);
         await EnsureUserAsync(db);
 
         var product = await SeedProductAsync(
@@ -120,6 +123,7 @@ public sealed class InventoryPhysicalCountServiceTests
     public async Task UpdateLines_FractionalWholeUnitQuantity_Throws()
     {
         await using var db = CreateDb();
+        await using var databaseCleanup = new InMemoryTestDatabaseCleanup(db);
         await EnsureUserAsync(db);
 
         await SeedProductAsync(
@@ -158,6 +162,7 @@ public sealed class InventoryPhysicalCountServiceTests
     public async Task Complete_AppliesOnlyDifferencesAndLinksMovements()
     {
         await using var db = CreateDb();
+        await using var databaseCleanup = new InMemoryTestDatabaseCleanup(db);
         await EnsureUserAsync(db);
 
         var decrease = await SeedProductAsync(
@@ -278,6 +283,7 @@ public sealed class InventoryPhysicalCountServiceTests
     public async Task Complete_WithUncountedLine_ThrowsWithoutCompleting()
     {
         await using var db = CreateDb();
+        await using var databaseCleanup = new InMemoryTestDatabaseCleanup(db);
         await EnsureUserAsync(db);
 
         await SeedProductAsync(
@@ -310,6 +316,7 @@ public sealed class InventoryPhysicalCountServiceTests
     public async Task Complete_WhenStockChangedAfterSnapshot_ThrowsBeforeAdjustment()
     {
         await using var db = CreateDb();
+        await using var databaseCleanup = new InMemoryTestDatabaseCleanup(db);
         await EnsureUserAsync(db);
 
         var first = await SeedProductAsync(
@@ -391,6 +398,7 @@ public sealed class InventoryPhysicalCountServiceTests
     public async Task CompletedCount_CannotBeUpdatedOrCompletedAgain()
     {
         await using var db = CreateDb();
+        await using var databaseCleanup = new InMemoryTestDatabaseCleanup(db);
         await EnsureUserAsync(db);
 
         await SeedProductAsync(

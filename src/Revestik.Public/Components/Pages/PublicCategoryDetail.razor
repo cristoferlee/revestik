@@ -2,13 +2,23 @@
 @page "/en/finishes/category/{Slug}"
 @page "/de/oberflaechen/kategorie/{Slug}"
 @using Revestik.Public.Services
+@using Revestik.Public.Hosting
+@using Microsoft.AspNetCore.Http
 @inject PublicCatalogReader Catalog
 @inject NavigationManager Navigation
 
-<PageTitle>@(Category?.Category.Name(Lang) ?? "Categoría") | REVESTIK</PageTitle>
+@{
+    var metadata = PublicSeoMetadata.Category(Category?.Category, Lang);
+}
+<PageTitle>@metadata.Title</PageTitle>
 <HeadContent>
-  @if (Category is not null) { <meta name="description" content="@(Category.Category.Description(Lang))" /> }
-  <meta name="robots" content="noindex,follow" />
+  @if (Category is not null) { <meta name="description" content="@metadata.Description" /> }
+    <PublicSeoLinks
+        Title="@metadata.Title"
+        Description="@metadata.Description"
+        ImagePath="@PublicSeoMetadata.CategoryImage(Category)"
+        Verified="@(!Error && Category is not null && Category.Category.Slug == Slug && PublicSeoUrls.IsVerifiedPage(Page ?? 1, Products.Page, Products.PageSize, Products.Total, Products.Items.Count))"
+        AvailableLanguages="@PublicSeoLanguages.ForCategory(Category?.Category)" />
 </HeadContent>
 <main id="main" class="subpage catalog-page">
   <div class="subpage-inner">
@@ -32,7 +42,7 @@
             {
               <source media="(prefers-reduced-motion: reduce)" srcset="@($"/media/catalog/{fallback}")" />
             }
-            <img src="@($"/media/catalog/{hero.Id}")" alt="@(HeroAlt(hero) ?? Category.Category.Name(Lang))" width="1400" height="620" fetchpriority="high" />
+            <img src="@($"/media/catalog/{hero.Id}")" alt="@(PublicImageText.ForCategory(Category.Category, hero, Lang))" width="1400" height="620" fetchpriority="high" />
           </picture>
         }
         <div class="catalog-category-hero-copy"><h1 id="category-heading">@(Category.Category.HeroTitle(Lang) ?? Category.Category.Name(Lang))</h1><p>@(Category.Category.HeroDescription(Lang) ?? Category.Category.Description(Lang))</p></div>
@@ -43,8 +53,8 @@
           @foreach (var image in Category.Images.Where(x=>x.Role=="CategoryGallery").OrderBy(x=>x.DisplayOrder))
           {
             <button type="button" class="catalog-gallery-photo public-photo-trigger" data-public-image data-gallery="@Category.Category.Slug"
-                    data-full-src="@($"/media/catalog/{image.Id}")" data-image-label="@(HeroAlt(image) ?? Category.Category.Name(Lang))" aria-haspopup="dialog">
-              <img src="@($"/media/catalog/{image.Id}")" alt="@(HeroAlt(image) ?? Category.Category.Name(Lang))" width="700" height="525" loading="lazy" /><span class="public-photo-zoom" aria-hidden="true">&#x2922;</span>
+                    data-full-src="@($"/media/catalog/{image.Id}")" data-image-label="@(PublicImageText.ForCategory(Category.Category, image, Lang))" aria-haspopup="dialog">
+              <img src="@($"/media/catalog/{image.Id}")" alt="@(PublicImageText.ForCategory(Category.Category, image, Lang))" width="700" height="525" loading="lazy" /><span class="public-photo-zoom" aria-hidden="true">&#x2922;</span>
             </button>
           }
         </section>
@@ -61,7 +71,7 @@
         @foreach (var product in Products.Items)
         {
           <article class="catalog-card" data-editor-product-id="@product.Id"><a href="@($"{SiteLinks.Path(Lang,2)}/{product.Slug}")">
-              @if(product.CoverImageId is int cover){<img src="@($"/media/catalog/{cover}")" alt="@(product.Text(Lang)?.Name ?? product.Slug)" loading="lazy" width="720" height="540" />}
+              @if(product.CoverImageId is int cover){<img src="@($"/media/catalog/{cover}")" alt="@(PublicImageText.ForProduct(product, null, Lang))" loading="lazy" width="720" height="540" />}
               <div class="catalog-card-copy"><h3>@(product.Text(Lang)?.Name ?? product.Slug)</h3></div>
             </a>
             <button type="button" class="public-cart-quick-add" data-public-cart-add data-public-cart-activate disabled
@@ -90,16 +100,33 @@
   private int CurrentPage=>Math.Max(1,Page??1);
   private string CategoryUrl()=>SiteLinks.Path(Lang,2)+"/"+(Lang=="en"?"category":Lang=="de"?"kategorie":"categoria")+"/"+Slug;
   private string PageUrl(int number)=>CategoryUrl()+"?page="+number+(SubcategoryId.HasValue?"&subcategoryId="+SubcategoryId:"");
+  [CascadingParameter]
+  private HttpContext? RequestContext { get; set; }
+
   private CategoryDetailDto? Category;
   private ProductPageDto Products=new();
   private bool Error;
   private string Lang=>Locale.FromUri(Navigation.Uri);
   private string L(string es,string en,string de)=>Lang switch{"en"=>en,"de"=>de,_=>es};
-  private string? HeroAlt(ImageDto image)=>Lang switch{"en"=>image.AltEn??image.AltEs,"de"=>image.AltDe??image.AltEs,_=>image.AltEs};
+
   protected override async Task OnParametersSetAsync()
   {
     try{Category=await Catalog.Category(Slug);Products=Category is not null?await Catalog.Products(CurrentPage,Category.Category.Id,SubcategoryId,null):new();Error=false;}
     catch(HttpRequestException){Error=true;}
     catch(TaskCanceledException){Error=true;}
+    finally
+    {
+        if (Error)
+            PublicSeoResponse.ApplyError(
+                RequestContext, unavailable: true);
+        else if (Category is null)
+            PublicSeoResponse.ApplyError(
+                RequestContext, unavailable: false);
+        else
+            PublicSeoResponse.ApplyPageStatus(
+                RequestContext, Page ?? 1,
+                Products.Page, Products.PageSize,
+                Products.Total, Products.Items.Count);
+    }
   }
 }

@@ -14,6 +14,7 @@ public sealed class PurchaseQueryHardeningTests
     public async Task VoidedPayment_DoesNotReduceOutstandingBalance()
     {
         await using var db = CreateDb();
+        await using var inMemoryCleanup = new InMemoryTestDatabaseCleanup(db);
         var fixture = await SeedAsync(db);
 
         var service = new PurchaseQueryService(db);
@@ -36,6 +37,7 @@ public sealed class PurchaseQueryHardeningTests
     public async Task PaidPurchase_DoesNotAppearInDueAlerts()
     {
         await using var db = CreateDb();
+        await using var inMemoryCleanup = new InMemoryTestDatabaseCleanup(db);
         var fixture = await SeedAsync(db);
 
         var purchase = await db.Purchases
@@ -73,6 +75,7 @@ public sealed class PurchaseQueryHardeningTests
     public async Task PeriodSummary_UsesPurchaseDateAndDoesNotCountPaymentsAsPurchases()
     {
         await using var db = CreateDb();
+        await using var inMemoryCleanup = new InMemoryTestDatabaseCleanup(db);
         var fixture = await SeedAsync(db);
         var original = await db.Purchases.SingleAsync(x => x.SupplierId == fixture.SupplierId);
         original.PurchaseDate = new DateOnly(2026, 10, 12);
@@ -98,6 +101,7 @@ public sealed class PurchaseQueryHardeningTests
     public async Task PeriodSummary_SeparatesCurrenciesAndPaymentTypes()
     {
         await using var db = CreateDb();
+        await using var inMemoryCleanup = new InMemoryTestDatabaseCleanup(db);
         var fixture = await SeedAsync(db);
         var original = await db.Purchases.Include(x => x.Lines)
             .SingleAsync(x => x.SupplierId == fixture.SupplierId);

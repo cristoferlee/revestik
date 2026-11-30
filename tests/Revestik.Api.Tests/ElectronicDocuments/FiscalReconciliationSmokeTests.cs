@@ -17,6 +17,7 @@ public sealed class FiscalReconciliationSmokeTests
     public async Task Smoke_ReviewLinkReviewRepeat_PreservesOperationalState()
     {
         await using var db = CreateDb();
+        await using var inMemoryCleanup = new InMemoryTestDatabaseCleanup(db);
         var (document, purchase) = await SeedAsync(db);
         var reconciliation = new ElectronicDocumentPurchaseReconciliationService(db);
         var linking = new ElectronicDocumentPurchaseLinkService(db);
@@ -45,6 +46,7 @@ public sealed class FiscalReconciliationSmokeTests
     public async Task Smoke_MismatchedIssuerCannotLinkOrChangeEconomicState()
     {
         await using var db = CreateDb();
+        await using var inMemoryCleanup = new InMemoryTestDatabaseCleanup(db);
         var (document, purchase) = await SeedAsync(db);
         document.IssuerIdentification = "3101999999";
         await db.SaveChangesAsync();
@@ -64,6 +66,7 @@ public sealed class FiscalReconciliationSmokeTests
     public async Task Smoke_MismatchedCurrencyCannotLinkOrChangeEconomicState()
     {
         await using var db = CreateDb();
+        await using var inMemoryCleanup = new InMemoryTestDatabaseCleanup(db);
         var (document, purchase) = await SeedAsync(db);
         purchase.Currency = PurchaseCurrency.USD;
         await db.SaveChangesAsync();
@@ -86,6 +89,7 @@ public sealed class FiscalReconciliationSmokeTests
         ElectronicDocumentType type)
     {
         await using var db = CreateDb();
+        await using var inMemoryCleanup = new InMemoryTestDatabaseCleanup(db);
         var (document, purchase) = await SeedAsync(db);
         document.DocumentType = type;
         await db.SaveChangesAsync();
@@ -104,6 +108,7 @@ public sealed class FiscalReconciliationSmokeTests
     public async Task Smoke_TwoFiscalDocumentsCannotShareOnePurchase()
     {
         await using var db = CreateDb();
+        await using var inMemoryCleanup = new InMemoryTestDatabaseCleanup(db);
         var (document, purchase) = await SeedAsync(db);
         var second = CreateDocument(new string('2', 50));
         db.ElectronicDocuments.Add(second);
@@ -126,6 +131,7 @@ public sealed class FiscalReconciliationSmokeTests
     public async Task Smoke_ReconciliationIsReadOnlyEvenWithAdvisoryDifferences()
     {
         await using var db = CreateDb();
+        await using var inMemoryCleanup = new InMemoryTestDatabaseCleanup(db);
         var (document, purchase) = await SeedAsync(db);
         document.FechaEmision = new DateTimeOffset(2026, 10, 4, 8, 0, 0, TimeSpan.FromHours(-6));
         document.TotalNetSale = 250m;

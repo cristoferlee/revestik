@@ -9,10 +9,28 @@ namespace Revestik.Api.Tests.Hosting;
 
 public sealed class SqlServerIntegrationTestFixture : IAsyncLifetime
 {
-    private static readonly MsSqlContainer Container =
-        new MsSqlBuilder("mcr.microsoft.com/mssql/server:2022-CU14-ubuntu-22.04")
-            .WithDatabase("RevestikIntegrationTestsHost")
-            .Build();
+    private static readonly MsSqlContainer Container = CreateContainer();
+
+    // Optional test-only SQL Server memory budget, in MB. Unset preserves defaults.
+    private static MsSqlContainer CreateContainer()
+    {
+        var builder = new MsSqlBuilder("mcr.microsoft.com/mssql/server:2022-CU14-ubuntu-22.04")
+            .WithDatabase("RevestikIntegrationTestsHost");
+
+        var configuredLimit = Environment.GetEnvironmentVariable("REVESTIK_SQL_MEMORY_LIMIT_MB");
+        if (!string.IsNullOrWhiteSpace(configuredLimit))
+        {
+            if (!int.TryParse(configuredLimit, NumberStyles.None, CultureInfo.InvariantCulture,
+                    out var memoryLimitMb) || memoryLimitMb < 2048)
+                throw new InvalidOperationException(
+                    "REVESTIK_SQL_MEMORY_LIMIT_MB must be an integer of at least 2048 MB.");
+
+            builder = builder.WithEnvironment("MSSQL_MEMORY_LIMIT_MB",
+                memoryLimitMb.ToString(CultureInfo.InvariantCulture));
+        }
+
+        return builder.Build();
+    }
 
     private static readonly SemaphoreSlim StartupLock = new(1, 1);
     private static readonly SemaphoreSlim TemplateLock = new(1, 1);

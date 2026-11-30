@@ -45,17 +45,57 @@ public sealed class IdentityStartupSqlTests
     {
         var connections = new StartupConnections(false);
         var commands = new StartupCommands();
-        using var factory = CreateFactory("Development", connections, commands);
-        using var client = CreateClient(factory);
+        using (var factory = CreateFactory("Development", connections, commands))
+        using (var client = CreateClient(factory))
+        {
+            // Positive control: the same interceptors observe the existing seeder.
+            Assert.True(connections.Count > 0);
+            Assert.True(commands.Count > 0);
 
-        // Positive control: the same interceptors observe the existing seeder.
-        Assert.True(connections.Count > 0);
-        Assert.True(commands.Count > 0);
+            await using var scope = factory.Services.CreateAsyncScope();
+            var roles = scope.ServiceProvider.GetRequiredService<RoleManager<IdentityRole>>();
+            foreach (var name in RoleNames.All.Append(RoleNames.PublicCustomer))
+                Assert.True(await roles.RoleExistsAsync(name), $"Missing role: {name}");
 
-        await using var scope = factory.Services.CreateAsyncScope();
-        var roles = scope.ServiceProvider.GetRequiredService<RoleManager<IdentityRole>>();
-        foreach (var name in RoleNames.All.Append(RoleNames.PublicCustomer))
-            Assert.True(await roles.RoleExistsAsync(name), $"Missing role: {name}");
+            foreach (var name in RoleNames.Obsolete)
+                Assert.False(await roles.RoleExistsAsync(name), $"Obsolete role: {name}");
+        }
+
+        // The database is already provisioned. A fresh host must check all roles
+        // with one SQL command, without caching role state across hosts.
+        var warmConnections = new StartupConnections(false);
+        var warmCommands = new StartupCommands();
+        using (var factory = CreateFactory("Development", warmConnections, warmCommands))
+        using (var client = CreateClient(factory))
+        {
+            Assert.True(warmConnections.Count > 0);
+            Assert.Equal(1, warmCommands.Count);
+
+            // Exercise the repair path on the same isolated fixture database.
+            await using var scope = factory.Services.CreateAsyncScope();
+            var roles = scope.ServiceProvider.GetRequiredService<RoleManager<IdentityRole>>();
+            var sales = await roles.FindByNameAsync(RoleNames.Sales);
+            Assert.NotNull(sales);
+            Assert.True((await roles.DeleteAsync(sales!)).Succeeded);
+            Assert.True((await roles.CreateAsync(new IdentityRole("Staff"))).Succeeded);
+        }
+
+        var repairConnections = new StartupConnections(false);
+        var repairCommands = new StartupCommands();
+        using (var factory = CreateFactory("Development", repairConnections, repairCommands))
+        using (var client = CreateClient(factory))
+        {
+            Assert.True(repairConnections.Count > 0);
+            Assert.True(repairCommands.Count > 1);
+
+            await using var scope = factory.Services.CreateAsyncScope();
+            var roles = scope.ServiceProvider.GetRequiredService<RoleManager<IdentityRole>>();
+            foreach (var name in RoleNames.All.Append(RoleNames.PublicCustomer))
+                Assert.True(await roles.RoleExistsAsync(name), $"Missing role: {name}");
+
+            foreach (var name in RoleNames.Obsolete)
+                Assert.False(await roles.RoleExistsAsync(name), $"Obsolete role: {name}");
+        }
     }
 
     private RevestikWebApplicationFactory CreateFactory(

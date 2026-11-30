@@ -1,3 +1,7 @@
+using Revestik.Api.Services.PublicCatalog;
+using Revestik.Shared.Authentication;
+using Revestik.Public;
+using System.Text.Json;
 using System.Data.Common;
 using System.Net;
 using System.Net.Http.Json;
@@ -318,6 +322,372 @@ public sealed class PublicCatalogSqlIntegrationTests(SqlServerIntegrationTestFix
 
         Console.WriteLine(
             "FINISHES_SQL_MULTIPLE_SUBCATEGORIES: PASS");
+    }
+
+    [Fact]
+    public async Task ProductSeo_CompletePublicationLifecycle()
+    {
+        const string origin = "https://revestikcr.com";
+
+        int subcategoryId;
+
+        await using (var db = fixture.CreateDbContext())
+        {
+            var category = Category();
+            db.ProductCategories.Add(category);
+            await db.SaveChangesAsync();
+
+            var subcategory = Subcategory(category.Id);
+            db.ProductSubcategories.Add(subcategory);
+            await db.SaveChangesAsync();
+
+            subcategoryId = subcategory.Id;
+        }
+
+        // One SQL fixture, one host, independent authenticated
+        // and anonymous clients throughout the complete lifecycle.
+        using var factory = new RevestikWebApplicationFactory(
+            "Development", fixture.ConnectionString);
+
+        using var admin = factory.CreateClient(
+            new WebApplicationFactoryClientOptions
+            {
+                BaseAddress = new Uri("https://localhost"),
+                AllowAutoRedirect = false,
+                HandleCookies = true
+            });
+
+        using var visitor = factory.CreateClient(
+            new WebApplicationFactoryClientOptions
+            {
+                BaseAddress = new Uri("https://localhost"),
+                AllowAutoRedirect = false,
+                HandleCookies = false
+            });
+
+        admin.DefaultRequestHeaders.Add(
+            TestAuthenticationHandler.UserHeaderName,
+            "seo-lifecycle-admin");
+
+        admin.DefaultRequestHeaders.Add(
+            TestAuthenticationHandler.RoleHeaderName,
+            "Administrator");
+
+        var csrf = await admin.GetFromJsonAsync<CsrfTokenResponse>(
+            "/api/auth/csrf");
+
+        Assert.NotNull(csrf);
+        Assert.False(string.IsNullOrWhiteSpace(csrf.RequestToken));
+
+        string token;
+
+        // Stage one small valid image using the existing media
+        // infrastructure. No external image services are called.
+        await using (var scope = factory.Services.CreateAsyncScope())
+        {
+            var storage = scope.ServiceProvider
+                .GetRequiredService<PublicCatalogMediaStorage>();
+
+            var png = Convert.FromBase64String(
+                "iVBORw0KGgoAAAANSUhEUgAAAAQAAAAECAIAAAAmkwkpAAAAFElEQVR4nGMMzatlgAEmBiSAmwMAP1wBSHiZg2QAAAAASUVORK5CYII=");
+
+            await using var image = new MemoryStream(png);
+
+            token = await storage.StageAsync(
+                image,
+                "seo-lifecycle.png",
+                "ProductCover",
+                CancellationToken.None);
+        }
+
+        const string originalName = "Porcelanato original";
+        const string updatedName = "Porcelanato actualizado";
+
+        const string originalDescription = "Acabado mate";
+        const string updatedDescription = "Acabado pulido";
+
+        const string customTitle = "Titulo SEO personalizado";
+        const string customDescription = "Descripcion SEO personalizada";
+
+        PublicCatalogEndpoints.ProductWrite Input(
+            string slug,
+            string name,
+            string description,
+            string? version = null,
+            string? seoTitle = null,
+            string? seoDescription = null,
+            List<PublicCatalogEndpoints.ImageStageWrite>? images = null)
+            => new(
+                Slug: slug,
+                Brand: null,
+                Price: null,
+                Currency: null,
+                SalesUnit: null,
+                DisplayOrder: 0,
+                SubcategoryIds: [subcategoryId],
+                Translations:
+                [
+                    new("es", name, description,
+                        seoTitle, seoDescription),
+
+                    new("en", "Porcelain tile", "Floor finish",
+                        null, null)
+                ],
+                Version: version,
+                PendingImages: images);
+
+        async Task<JsonElement> Mutate(
+            HttpMethod method,
+            string endpoint,
+            object payload,
+            HttpStatusCode expected = HttpStatusCode.OK)
+        {
+            using var request = new HttpRequestMessage(
+                method, endpoint)
+            {
+                Content = JsonContent.Create(payload)
+            };
+
+            request.Headers.Add(
+                "X-CSRF-TOKEN", csrf.RequestToken);
+
+            using var response = await admin.SendAsync(request);
+
+            var body = await response.Content.ReadAsStringAsync();
+
+            Assert.True(response.StatusCode == expected,
+                $"Expected {expected}, received " +
+                $"{response.StatusCode}: {body}");
+
+            return JsonSerializer.Deserialize<JsonElement>(body);
+        }
+
+        // 1. Create and publish without SEO overrides.
+        var created = await Mutate(
+            HttpMethod.Post,
+            "/api/admin/public-catalog/products",
+            Input(
+                "",
+                originalName,
+                originalDescription,
+                images:
+                [
+                    new(token, "ProductCover", 0,
+                        null, null, null)
+                ]),
+            HttpStatusCode.Created);
+
+        var productId = created.GetProperty("id").GetInt32();
+        var slug = created.GetProperty("slug").GetString()!;
+        var version = created.GetProperty("version").GetString()!;
+
+        Assert.True(created.GetProperty("isPublished").GetBoolean());
+        Assert.False(string.IsNullOrWhiteSpace(slug));
+        Assert.False(string.IsNullOrWhiteSpace(version));
+
+        var adminPath =
+            $"/api/admin/public-catalog/products/{productId}";
+
+        var publicPath =
+            $"/api/public/catalog/products/{slug}";
+
+        async Task<ProductDto> ReadPublished()
+        {
+            using var response = await visitor.GetAsync(publicPath);
+
+            Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+
+            var product = await response.Content
+                .ReadFromJsonAsync<ProductDto>();
+
+            Assert.NotNull(product);
+            Assert.Equal(productId, product.Id);
+            Assert.Equal(slug, product.Slug);
+            Assert.True(product.IsPublished);
+            Assert.Single(product.Images,
+                i => i.Role == "ProductCover");
+
+            return product;
+        }
+
+        async Task AssertStoredOverrides(
+            string? title, string? description)
+        {
+            await using var db = fixture.CreateDbContext();
+
+            var stored = await db.PublicCatalogProductTranslations
+                .AsNoTracking()
+                .SingleAsync(t =>
+                    t.ProductId == productId &&
+                    t.LanguageCode == "es");
+
+            Assert.Equal(title, stored.SeoTitle);
+            Assert.Equal(description, stored.SeoDescription);
+        }
+
+        async Task Update(
+            ProductDto current,
+            string name,
+            string description,
+            string? seoTitle,
+            string? seoDescription)
+        {
+            var existingImages = current.Images.Select(i =>
+                new PublicCatalogEndpoints.ExistingImageWrite(
+                    i.Id,
+                    i.DisplayOrder,
+                    i.AltEs,
+                    i.AltEn,
+                    i.AltDe,
+                    i.Version!))
+                .ToList();
+
+            var saved = await Mutate(
+                HttpMethod.Put,
+                adminPath + "/content",
+                new PublicCatalogEndpoints.ProductContentWrite(
+                    Input(
+                        "must-not-replace-existing-slug",
+                        name,
+                        description,
+                        version,
+                        seoTitle,
+                        seoDescription),
+                    PendingImages: [],
+                    ExistingImages: existingImages,
+                    RemovedImageIds: []));
+
+            Assert.Equal(slug,
+                saved.GetProperty("slug").GetString());
+
+            version = saved.GetProperty("version").GetString()!;
+        }
+
+        await AssertStoredOverrides(null, null);
+
+        var published = await ReadPublished();
+
+        var metadata = PublicSeoMetadata.Product(published, "es");
+
+        Assert.Equal(
+            originalName + " | REVESTIK", metadata.Title);
+
+        Assert.Equal(originalDescription, metadata.Description);
+
+        // Only complete translations are eligible.
+        var languages = PublicSeoLanguages.ForProduct(published);
+
+        Assert.Equal(new[] { "es", "en" }, languages);
+
+        Assert.Null(PublicSeoUrls.ForVerifiedContent(
+            origin + "/de/oberflaechen/" + slug,
+            origin,
+            languages));
+
+        // 2. Modify real product content. SEO must follow the
+        // current content without persisting generated defaults.
+        await Update(
+            published,
+            updatedName,
+            updatedDescription,
+            null,
+            null);
+
+        published = await ReadPublished();
+
+        metadata = PublicSeoMetadata.Product(published, "es");
+
+        Assert.Equal(
+            updatedName + " | REVESTIK", metadata.Title);
+
+        Assert.Equal(updatedDescription, metadata.Description);
+
+        // 3. Manual overrides persist and take priority.
+        await Update(
+            published,
+            updatedName,
+            updatedDescription,
+            customTitle,
+            customDescription);
+
+        published = await ReadPublished();
+
+        metadata = PublicSeoMetadata.Product(published, "es");
+
+        Assert.Equal(customTitle, metadata.Title);
+        Assert.Equal(customDescription, metadata.Description);
+
+        await AssertStoredOverrides(
+            customTitle, customDescription);
+
+        var english = PublicSeoMetadata.Product(published, "en");
+
+        Assert.Equal(
+            "Porcelain tile | REVESTIK", english.Title);
+
+        // 4. Clearing optional fields restores automatic SEO.
+        // An HTML text input may send an empty string.
+        await Update(
+            published,
+            updatedName,
+            updatedDescription,
+            "",
+            "");
+
+        published = await ReadPublished();
+
+        metadata = PublicSeoMetadata.Product(published, "es");
+
+        Assert.Equal(
+            updatedName + " | REVESTIK", metadata.Title);
+
+        Assert.Equal(updatedDescription, metadata.Description);
+
+        Assert.True(string.IsNullOrWhiteSpace(
+            published.Text("es")?.SeoTitle));
+
+        Assert.True(string.IsNullOrWhiteSpace(
+            published.Text("es")?.SeoDescription));
+
+        // 5. Unpublish through the authorized endpoint.
+        var hidden = await Mutate(
+            HttpMethod.Post,
+            adminPath + "/unpublish",
+            new PublicCatalogEndpoints.VersionWrite(version));
+
+        Assert.False(hidden.GetProperty("isPublished").GetBoolean());
+
+        version = hidden.GetProperty("version").GetString()!;
+
+        using (var unavailable = await visitor.GetAsync(publicPath))
+        {
+            Assert.Equal(
+                HttpStatusCode.NotFound, unavailable.StatusCode);
+        }
+
+        // 6. Republish the same resource and preserve its URL.
+        var republished = await Mutate(
+            HttpMethod.Post,
+            adminPath + "/publish",
+            new PublicCatalogEndpoints.VersionWrite(version));
+
+        Assert.True(
+            republished.GetProperty("isPublished").GetBoolean());
+
+        published = await ReadPublished();
+
+        metadata = PublicSeoMetadata.Product(published, "es");
+
+        Assert.Equal(
+            updatedName + " | REVESTIK", metadata.Title);
+
+        Assert.Equal(updatedDescription, metadata.Description);
+
+        Assert.Equal(
+            new[] { "es", "en" },
+            PublicSeoLanguages.ForProduct(published));
+
+        Console.WriteLine("SEO_PRODUCT_LIFECYCLE: PASS");
     }
 
     private sealed class FinishesSqlCommandCounter : DbCommandInterceptor

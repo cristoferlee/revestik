@@ -241,7 +241,72 @@
                         {
                             <p>La API asignará una dirección única al confirmar la publicación.</p>
                         }
-                        <p>El título y la descripción de búsqueda utilizan el nombre y la descripción del producto cuando no se indican valores específicos.</p>
+                        <fieldset>
+                            <legend>Optimización para buscadores (SEO)</legend>
+
+                            <p>
+                                Dejá los campos vacíos para generar automáticamente
+                                los metadatos a partir del contenido actual del producto.
+                                Los valores personalizados tienen prioridad.
+                            </p>
+
+                            <label>
+                                Título SEO en español
+                                <input maxlength="180"
+                                       placeholder="Automático según el nombre"
+                                       @bind="Es.SeoTitle"
+                                       @bind:event="oninput"
+                                       @bind:after="AutosaveDraftAsync" />
+                            </label>
+
+                            <label>
+                                Descripción SEO en español
+                                <textarea rows="3"
+                                          maxlength="320"
+                                          placeholder="Automática según la descripción"
+                                          @bind="Es.SeoDescription"
+                                          @bind:event="oninput"
+                                          @bind:after="AutosaveDraftAsync"></textarea>
+                            </label>
+
+                            @foreach (var seoLanguage in new[] { "en", "de" })
+                            {
+                                var seoTranslation = Translation(seoLanguage);
+
+                                <details class="catalog-visual-details"
+                                         @key="seoLanguage">
+                                    <summary>
+                                        SEO · @(seoLanguage == "en" ? "English" : "Deutsch")
+                                    </summary>
+
+                                    <label>
+                                        Título SEO
+                                        <input maxlength="180"
+                                               placeholder="Automático"
+                                               @bind="seoTranslation.SeoTitle"
+                                               @bind:event="oninput"
+                                               @bind:after="AutosaveDraftAsync" />
+                                    </label>
+
+                                    <label>
+                                        Descripción SEO
+                                        <textarea rows="3"
+                                                  maxlength="320"
+                                                  placeholder="Automática"
+                                                  @bind="seoTranslation.SeoDescription"
+                                                  @bind:event="oninput"
+                                                  @bind:after="AutosaveDraftAsync"></textarea>
+                                    </label>
+                                </details>
+                            }
+
+                            <p>
+                                Para volver al modo automático, borrá el valor
+                                personalizado y guardá los cambios.
+                                Completar estos campos no sustituye las traducciones
+                                del nombre y la descripción comercial.
+                            </p>
+                        </fieldset>
                     </details>
                 </div>
             </div>
@@ -576,14 +641,8 @@
         if (editing.Price.HasValue && (editing.Price < 0 || editing.Currency is not ("CRC" or "USD") || string.IsNullOrWhiteSpace(editing.SalesUnit)))
         { error = "Si indicás un precio, seleccioná moneda y unidad de venta."; return; }
         if (!editing.Price.HasValue) editing.Currency = null;
-        // Keep custom SEO data when editing an existing product; fill missing values only.
-        foreach (var translation in editing.Translations.Where(t => !string.IsNullOrWhiteSpace(t.Name)))
-        {
-            if (string.IsNullOrWhiteSpace(translation.SeoTitle))
-                translation.SeoTitle = translation.Name.Length <= 180 ? translation.Name : translation.Name[..180];
-            if (string.IsNullOrWhiteSpace(translation.SeoDescription) && !string.IsNullOrWhiteSpace(translation.Description))
-                translation.SeoDescription = translation.Description.Length <= 320 ? translation.Description : translation.Description[..320];
-        }
+        // Empty SEO overrides intentionally use automatic public metadata.
+        // Existing custom values remain unchanged unless edited explicitly.
         await PersistCurrentDraftAsync();
         confirmSave = true;
     }

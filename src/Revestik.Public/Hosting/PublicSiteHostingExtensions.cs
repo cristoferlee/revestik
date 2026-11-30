@@ -70,6 +70,9 @@ public static class PublicSiteHostingExtensions
     {
         app.Use(async (context, next) =>
         {
+            if (PublicSeoResponse.RejectMalformedListingQuery(context))
+                return;
+
             var segments = context.Request.Path.Value?.Trim('/')
                 .Split('/', StringSplitOptions.RemoveEmptyEntries);
             if (segments is { Length: 3 } &&
@@ -115,6 +118,8 @@ public static class PublicSiteHostingExtensions
 
     public static IEndpointRouteBuilder MapRevestikPublicSite(this IEndpointRouteBuilder endpoints)
     {
+        endpoints.MapRevestikSeoDiscovery();
+
         endpoints.MapGet("/", (HttpContext context) =>
         {
             var language = context.Request.Headers.AcceptLanguage.ToString()

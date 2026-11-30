@@ -27,6 +27,7 @@ public sealed class SharedSubcategoryManagementTests
     public async Task LifecycleKeepsCategoryAndNormalizesName()
     {
         await using var db = CreateDb();
+        await using var inMemoryCleanup = new InMemoryTestDatabaseCleanup(db);
         var service = new InventoryCatalogService(db);
         var cat = await service.CreateCategoryAsync(
             new ProductCategoryUpsertRequest { Name = "Porcelanato" }, CancellationToken.None);
@@ -50,6 +51,7 @@ public sealed class SharedSubcategoryManagementTests
     public async Task DuplicateNamesWithinSameCategoryAreRejected()
     {
         await using var db = CreateDb();
+        await using var inMemoryCleanup = new InMemoryTestDatabaseCleanup(db);
         var service = new InventoryCatalogService(db);
         var a = await service.CreateCategoryAsync(
             new ProductCategoryUpsertRequest { Name = "Porcelanato" }, CancellationToken.None);
@@ -69,6 +71,7 @@ public sealed class SharedSubcategoryManagementTests
     public async Task InactiveCategoryCannotReceiveActiveSubcategory()
     {
         await using var db = CreateDb();
+        await using var inMemoryCleanup = new InMemoryTestDatabaseCleanup(db);
         var service = new InventoryCatalogService(db);
         var cat = await service.CreateCategoryAsync(
             new ProductCategoryUpsertRequest { Name = "Inactiva", IsActive = false }, CancellationToken.None);
@@ -82,6 +85,7 @@ public sealed class SharedSubcategoryManagementTests
     public async Task StaleVersionIsRejected()
     {
         await using var db = CreateDb();
+        await using var inMemoryCleanup = new InMemoryTestDatabaseCleanup(db);
         var service = new InventoryCatalogService(db);
         var cat = await service.CreateCategoryAsync(
             new ProductCategoryUpsertRequest { Name = "Pisos" }, CancellationToken.None);

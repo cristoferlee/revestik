@@ -11,15 +11,15 @@ using Revestik.Shared.Projects;
 
 namespace Revestik.Api.Tests.Projects;
 
-public sealed class ProjectLifecycleHttpTests(SqlServerIntegrationTestFixture fixture)
-    : IClassFixture<SqlServerIntegrationTestFixture>
+public sealed class ProjectLifecycleHttpTests(ProjectSqlHttpHostFixture fixture)
+    : IClassFixture<ProjectSqlHttpHostFixture>
 {
     private const string Owner = "b06c-http-owner";
     private const string Other = "b06c-http-other";
 
     private async Task<int> SeedAsync()
     {
-        await using var db = fixture.CreateDbContext();
+        await using var db = fixture.Sql.CreateDbContext();
         foreach (var id in new[] { Owner, Other })
             if (!await db.Users.AnyAsync(x => x.Id == id))
                 db.Users.Add(new ApplicationUser
@@ -85,7 +85,7 @@ public sealed class ProjectLifecycleHttpTests(SqlServerIntegrationTestFixture fi
     public async Task Lifecycle_RequiresAuthenticationAndRole()
     {
         var id = await SeedAsync();
-        await using var factory = new RevestikWebApplicationFactory("Development", fixture.ConnectionString);
+        var factory = fixture.Factory;
         using var client = Client(factory);
         using (var anonymous = await client.GetAsync($"/api/projects/{id}/lifecycle/history"))
             Assert.Equal(HttpStatusCode.Unauthorized, anonymous.StatusCode);
@@ -103,7 +103,7 @@ public sealed class ProjectLifecycleHttpTests(SqlServerIntegrationTestFixture fi
     {
         var id = await SeedAsync();
         var url = $"/api/projects/{id}/lifecycle/status";
-        await using var factory = new RevestikWebApplicationFactory("Development", fixture.ConnectionString);
+        var factory = fixture.Factory;
         using var client = Client(factory);
         var change = new ProjectTransitionRequest(ProjectStatus.Active, 1, null);
         using (var missing = await SendAsync(client, HttpMethod.Put, url, change, Owner, "Sales"))
@@ -125,7 +125,7 @@ public sealed class ProjectLifecycleHttpTests(SqlServerIntegrationTestFixture fi
         using var stale = await SendAsync(client, HttpMethod.Put, url,
             new ProjectTransitionRequest(ProjectStatus.Paused, 1, null), Owner, "Sales", ownerToken);
         Assert.Equal(HttpStatusCode.Conflict, stale.StatusCode);
-        await using var verify = fixture.CreateDbContext();
+        await using var verify = fixture.Sql.CreateDbContext();
         Assert.Equal(ProjectStatus.Active, (await verify.Set<Project>().SingleAsync(x => x.Id == id)).Status);
         Assert.Single(await verify.Set<ProjectLifecycleChange>().Where(x => x.ProjectId == id).ToListAsync());
     }
@@ -134,7 +134,7 @@ public sealed class ProjectLifecycleHttpTests(SqlServerIntegrationTestFixture fi
     public async Task Lifecycle_CloseReopenAndAdminOnlyHistory()
     {
         var id = await SeedAsync();
-        await using var factory = new RevestikWebApplicationFactory("Development", fixture.ConnectionString);
+        var factory = fixture.Factory;
         using var client = Client(factory);
         var token = await CsrfAsync(client, Owner, "Sales");
         using (var close = await SendAsync(client, HttpMethod.Post, $"/api/projects/{id}/lifecycle/close",
@@ -172,7 +172,7 @@ public sealed class ProjectLifecycleHttpTests(SqlServerIntegrationTestFixture fi
             Assert.Equal(ProjectStatus.Active, status.Status);
             Assert.Equal(3, status.Version);
         }
-        await using var db = fixture.CreateDbContext();
+        await using var db = fixture.Sql.CreateDbContext();
         Assert.Equal(new[] { "Close", "Reopen" },
             await db.Set<ProjectLifecycleChange>().Where(x => x.ProjectId == id)
                 .OrderBy(x => x.PreviousProjectVersion).Select(x => x.Action).ToArrayAsync());
@@ -182,7 +182,7 @@ public sealed class ProjectLifecycleHttpTests(SqlServerIntegrationTestFixture fi
     public async Task Lifecycle_InvalidTransitionsAndMissingProjectDoNotWrite()
     {
         var id = await SeedAsync();
-        await using var factory = new RevestikWebApplicationFactory("Development", fixture.ConnectionString);
+        var factory = fixture.Factory;
         using var client = Client(factory);
         var token = await CsrfAsync(client, Owner, "Sales");
         using (var bad = await SendAsync(client, HttpMethod.Put, $"/api/projects/{id}/lifecycle/status",
@@ -194,7 +194,7 @@ public sealed class ProjectLifecycleHttpTests(SqlServerIntegrationTestFixture fi
         using (var missing = await SendAsync(client, HttpMethod.Put, "/api/projects/2147483647/lifecycle/status",
             new ProjectTransitionRequest(ProjectStatus.Active, 1, null), Owner, "Sales", token))
             Assert.Equal(HttpStatusCode.NotFound, missing.StatusCode);
-        await using var db = fixture.CreateDbContext();
+        await using var db = fixture.Sql.CreateDbContext();
         Assert.Equal(ProjectStatus.Planning, (await db.Set<Project>().SingleAsync(x => x.Id == id)).Status);
         Assert.False(await db.Set<ProjectLifecycleChange>().AnyAsync(x => x.ProjectId == id));
     }

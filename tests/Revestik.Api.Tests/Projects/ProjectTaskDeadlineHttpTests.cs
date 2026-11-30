@@ -11,15 +11,15 @@ using Revestik.Shared.Projects;
 
 namespace Revestik.Api.Tests.Projects;
 
-public sealed class ProjectTaskDeadlineHttpTests(SqlServerIntegrationTestFixture fixture)
-    : IClassFixture<SqlServerIntegrationTestFixture>
+public sealed class ProjectTaskDeadlineHttpTests(ProjectSqlHttpHostFixture fixture)
+    : IClassFixture<ProjectSqlHttpHostFixture>
 {
     private const string Owner = "b06-http-owner";
     private const string Other = "b06-http-other";
 
     private async Task<(int ProjectId, int EventId)> SeedAsync()
     {
-        await using var db = fixture.CreateDbContext();
+        await using var db = fixture.Sql.CreateDbContext();
         foreach (var id in new[] { Owner, Other })
             if (!await db.Users.AnyAsync(x => x.Id == id))
                 db.Users.Add(new ApplicationUser
@@ -90,7 +90,7 @@ public sealed class ProjectTaskDeadlineHttpTests(SqlServerIntegrationTestFixture
     public async Task TaskEndpoints_RequireAuthenticationAndProjectsRole()
     {
         var (projectId, _) = await SeedAsync();
-        await using var factory = new RevestikWebApplicationFactory("Development", fixture.ConnectionString);
+        var factory = fixture.Factory;
         using var client = Client(factory);
         using (var anonymous = await client.GetAsync($"/api/projects/{projectId}/tasks"))
             Assert.Equal(HttpStatusCode.Unauthorized, anonymous.StatusCode);
@@ -104,7 +104,7 @@ public sealed class ProjectTaskDeadlineHttpTests(SqlServerIntegrationTestFixture
     public async Task TaskMutation_RequiresCsrfAndOwner_AndPreservesHistory()
     {
         var (projectId, _) = await SeedAsync();
-        await using var factory = new RevestikWebApplicationFactory("Development", fixture.ConnectionString);
+        var factory = fixture.Factory;
         using var client = Client(factory);
         var url = $"/api/projects/{projectId}/tasks";
         var input = new ProjectTaskCreateRequest("Visita", "Coordinar", Other, new DateOnly(2026, 10, 23));
@@ -150,7 +150,7 @@ public sealed class ProjectTaskDeadlineHttpTests(SqlServerIntegrationTestFixture
             using var response = await client.SendAsync(stale);
             Assert.Equal(HttpStatusCode.Conflict, response.StatusCode);
         }
-        await using var verify = fixture.CreateDbContext();
+        await using var verify = fixture.Sql.CreateDbContext();
         Assert.Single(await verify.Set<ProjectTaskRevision>().Where(x => x.ProjectTaskId == created.Id).ToListAsync());
     }
 
@@ -158,7 +158,7 @@ public sealed class ProjectTaskDeadlineHttpTests(SqlServerIntegrationTestFixture
     public async Task EventDeadline_RequiresOwnerAndCsrf_AndRejectsStaleVersion()
     {
         var (projectId, eventId) = await SeedAsync();
-        await using var factory = new RevestikWebApplicationFactory("Development", fixture.ConnectionString);
+        var factory = fixture.Factory;
         using var client = Client(factory);
         var url = $"/api/projects/{projectId}/events/{eventId}/deadline";
         var first = new ProjectEventDeadlineSetRequest(new DateOnly(2026, 10, 23), null, "Creado");
@@ -195,7 +195,7 @@ public sealed class ProjectTaskDeadlineHttpTests(SqlServerIntegrationTestFixture
             using var response = await client.SendAsync(nonOwner);
             Assert.Equal(HttpStatusCode.Forbidden, response.StatusCode);
         }
-        await using var verify = fixture.CreateDbContext();
+        await using var verify = fixture.Sql.CreateDbContext();
         Assert.Single(await verify.Set<ProjectEventDeadlineRevision>()
             .Where(x => x.ProjectEventId == eventId).ToListAsync());
     }
@@ -204,7 +204,7 @@ public sealed class ProjectTaskDeadlineHttpTests(SqlServerIntegrationTestFixture
     public async Task ReadOnlyAuthorizedUser_CannotReadHistory_ButAdminCan()
     {
         var (projectId, _) = await SeedAsync();
-        await using var factory = new RevestikWebApplicationFactory("Development", fixture.ConnectionString);
+        var factory = fixture.Factory;
         using var client = Client(factory);
         var url = $"/api/projects/{projectId}/tasks";
         using (var request = new HttpRequestMessage(HttpMethod.Get, url))

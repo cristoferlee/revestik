@@ -14,6 +14,7 @@ public sealed class SalePaymentTests
     public async Task RegisterPaymentAsync_AddsPartialPayment()
     {
         await using var dbContext = CreateDbContext();
+        await using var inMemoryCleanup = new InMemoryTestDatabaseCleanup(dbContext);
         var (customer, user, sale) =
             await SeedIssuedSaleAsync(dbContext);
 
@@ -52,6 +53,7 @@ public sealed class SalePaymentTests
     public async Task RegisterPaymentAsync_WhenPaymentCompletesBalance_MarksPaid()
     {
         await using var dbContext = CreateDbContext();
+        await using var inMemoryCleanup = new InMemoryTestDatabaseCleanup(dbContext);
         var (_, user, sale) =
             await SeedIssuedSaleAsync(dbContext);
 
@@ -81,6 +83,7 @@ public sealed class SalePaymentTests
     public async Task RegisterPaymentAsync_AllowsMultiplePaymentMethods()
     {
         await using var dbContext = CreateDbContext();
+        await using var inMemoryCleanup = new InMemoryTestDatabaseCleanup(dbContext);
         var (_, user, sale) =
             await SeedIssuedSaleAsync(dbContext);
 
@@ -118,6 +121,7 @@ public sealed class SalePaymentTests
     public async Task RegisterPaymentAsync_WhenAmountExceedsBalance_Throws()
     {
         await using var dbContext = CreateDbContext();
+        await using var inMemoryCleanup = new InMemoryTestDatabaseCleanup(dbContext);
         var (_, user, sale) =
             await SeedIssuedSaleAsync(dbContext);
 
@@ -142,6 +146,7 @@ public sealed class SalePaymentTests
     public async Task RegisterPaymentAsync_WhenSaleIsDraft_Throws()
     {
         await using var dbContext = CreateDbContext();
+        await using var inMemoryCleanup = new InMemoryTestDatabaseCleanup(dbContext);
         var (_, user, sale) =
             await SeedIssuedSaleAsync(dbContext);
 
@@ -169,6 +174,7 @@ public sealed class SalePaymentTests
     public async Task VoidPaymentAsync_ExcludesPaymentFromBalanceAndPreservesHistory()
     {
         await using var dbContext = CreateDbContext();
+        await using var inMemoryCleanup = new InMemoryTestDatabaseCleanup(dbContext);
         var (_, user, sale) =
             await SeedIssuedSaleAsync(dbContext);
 
@@ -217,6 +223,7 @@ public sealed class SalePaymentTests
     public async Task GetByIdAsync_WhenNoPayments_SetsDueDateFromIssueDate()
     {
         await using var dbContext = CreateDbContext();
+        await using var inMemoryCleanup = new InMemoryTestDatabaseCleanup(dbContext);
         var (_, _, sale) =
             await SeedIssuedSaleAsync(dbContext);
 
@@ -239,6 +246,7 @@ public sealed class SalePaymentTests
     public async Task GetByIdAsync_UsesLatestActivePaymentDateForNextDueDate()
     {
         await using var dbContext = CreateDbContext();
+        await using var inMemoryCleanup = new InMemoryTestDatabaseCleanup(dbContext);
         var (_, user, sale) =
             await SeedIssuedSaleAsync(dbContext);
 

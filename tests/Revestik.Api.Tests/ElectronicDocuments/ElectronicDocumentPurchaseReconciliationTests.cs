@@ -13,6 +13,7 @@ public sealed class ElectronicDocumentPurchaseReconciliationTests
     public async Task Review_MatchingEvidence_DoesNotChangeEconomicData()
     {
         await using var db = CreateDb();
+        await using var inMemoryCleanup = new InMemoryTestDatabaseCleanup(db);
         var (document, purchase) = await SeedAsync(db);
         var result = await new ElectronicDocumentPurchaseReconciliationService(db).ReviewAsync(document.Id, purchase.Id);
         Assert.True(result.CanLinkUnderCurrentRules);
@@ -27,6 +28,7 @@ public sealed class ElectronicDocumentPurchaseReconciliationTests
     public async Task Review_MismatchedSupplierAndCurrency_ReportsBlockingIssues()
     {
         await using var db = CreateDb();
+        await using var inMemoryCleanup = new InMemoryTestDatabaseCleanup(db);
         var (document, purchase) = await SeedAsync(db);
         document.IssuerIdentification = "999";
         purchase.Currency = PurchaseCurrency.USD;
@@ -41,6 +43,7 @@ public sealed class ElectronicDocumentPurchaseReconciliationTests
     public async Task Review_DifferentDateAndAmounts_AreAdvisory()
     {
         await using var db = CreateDb();
+        await using var inMemoryCleanup = new InMemoryTestDatabaseCleanup(db);
         var (document, purchase) = await SeedAsync(db);
         document.FechaEmision = new DateTimeOffset(2026, 10, 2, 12, 0, 0, TimeSpan.FromHours(-6));
         document.TotalNetSale = 250m;
@@ -56,6 +59,7 @@ public sealed class ElectronicDocumentPurchaseReconciliationTests
         foreach (var type in new[] { ElectronicDocumentType.CreditNote, ElectronicDocumentType.DebitNote, ElectronicDocumentType.ElectronicPaymentReceipt })
         {
             await using var db = CreateDb();
+            await using var inMemoryCleanup = new InMemoryTestDatabaseCleanup(db);
             var (document, purchase) = await SeedAsync(db);
             document.DocumentType = type;
             await db.SaveChangesAsync();

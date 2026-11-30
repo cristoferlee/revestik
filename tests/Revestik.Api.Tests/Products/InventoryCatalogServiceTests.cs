@@ -11,6 +11,7 @@ public sealed class InventoryCatalogServiceTests
     public async Task CategoryLifecycle_NormalizesUpdatesAndDeactivates()
     {
         await using var dbContext = CreateDbContext();
+        await using var inMemoryCleanup = new InMemoryTestDatabaseCleanup(dbContext);
         var service = new InventoryCatalogService(dbContext);
 
         var created = await service.CreateCategoryAsync(
@@ -55,6 +56,7 @@ public sealed class InventoryCatalogServiceTests
     public async Task CreateCategory_WithDuplicateName_ThrowsConflictException()
     {
         await using var dbContext = CreateDbContext();
+        await using var inMemoryCleanup = new InMemoryTestDatabaseCleanup(dbContext);
         var service = new InventoryCatalogService(dbContext);
 
         await service.CreateCategoryAsync(
@@ -77,6 +79,7 @@ public sealed class InventoryCatalogServiceTests
     public async Task UnitLifecycle_NormalizesUpdatesAndDeactivates()
     {
         await using var dbContext = CreateDbContext();
+        await using var inMemoryCleanup = new InMemoryTestDatabaseCleanup(dbContext);
         var service = new InventoryCatalogService(dbContext);
 
         var created = await service.CreateUnitAsync(
@@ -126,6 +129,7 @@ public sealed class InventoryCatalogServiceTests
         string symbol)
     {
         await using var dbContext = CreateDbContext();
+        await using var inMemoryCleanup = new InMemoryTestDatabaseCleanup(dbContext);
         var service = new InventoryCatalogService(dbContext);
 
         await service.CreateUnitAsync(
@@ -150,6 +154,7 @@ public sealed class InventoryCatalogServiceTests
     public async Task GetCatalogs_OrdersByNameThenId()
     {
         await using var dbContext = CreateDbContext();
+        await using var inMemoryCleanup = new InMemoryTestDatabaseCleanup(dbContext);
         var service = new InventoryCatalogService(dbContext);
 
         await service.CreateCategoryAsync(

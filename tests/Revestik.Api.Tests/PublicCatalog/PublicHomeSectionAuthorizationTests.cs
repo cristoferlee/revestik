@@ -3,13 +3,13 @@ using Revestik.Api.Tests.Hosting;
 
 namespace Revestik.Api.Tests.PublicCatalog;
 
-public sealed class PublicHomeSectionAuthorizationTests
+public sealed class PublicHomeSectionAuthorizationTests(DevelopmentHttpHostFixture fixture)
+    : IClassFixture<DevelopmentHttpHostFixture>
 {
     [Fact]
     public async Task AnonymousCanReadPublicHomeSections()
     {
-        using var factory = new RevestikWebApplicationFactory("Development");
-        using var client = factory.CreateClient();
+        using var client = fixture.Factory.CreateClient();
         using var response = await client.GetAsync("/api/public/site/home-sections");
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
     }
@@ -17,8 +17,7 @@ public sealed class PublicHomeSectionAuthorizationTests
     [Fact]
     public async Task AnonymousCannotReadAdministrativeSections()
     {
-        using var factory = new RevestikWebApplicationFactory("Development");
-        using var client = factory.CreateClient();
+        using var client = fixture.Factory.CreateClient();
         using var response = await client.GetAsync("/api/admin/public-site/home-sections");
         Assert.Equal(HttpStatusCode.Unauthorized, response.StatusCode);
     }
@@ -26,8 +25,7 @@ public sealed class PublicHomeSectionAuthorizationTests
     [Fact]
     public async Task SalesCannotReadAdministrativeSections()
     {
-        using var factory = new RevestikWebApplicationFactory("Development");
-        using var client = factory.CreateClient();
+        using var client = fixture.Factory.CreateClient();
         client.DefaultRequestHeaders.Add(TestAuthenticationHandler.UserHeaderName, "home-section-sales");
         client.DefaultRequestHeaders.Add(TestAuthenticationHandler.RoleHeaderName, "Sales");
         using var response = await client.GetAsync("/api/admin/public-site/home-sections");
@@ -37,8 +35,7 @@ public sealed class PublicHomeSectionAuthorizationTests
     [Fact]
     public async Task AdministratorWriteWithoutCsrfIsRejected()
     {
-        using var factory = new RevestikWebApplicationFactory("Development");
-        using var client = factory.CreateClient();
+        using var client = fixture.Factory.CreateClient();
         client.BaseAddress = new Uri("https://localhost");
         client.DefaultRequestHeaders.Add(TestAuthenticationHandler.UserHeaderName, "home-section-admin");
         using var body = new StringContent("{}", System.Text.Encoding.UTF8, "application/json");

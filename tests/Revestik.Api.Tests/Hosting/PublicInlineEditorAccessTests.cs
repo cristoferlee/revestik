@@ -1,10 +1,13 @@
 using System.Net;
+using Microsoft.AspNetCore.TestHost;
+using Microsoft.Extensions.DependencyInjection;
+using Revestik.Public.Services;
 using Microsoft.AspNetCore.Mvc.Testing;
 
 namespace Revestik.Api.Tests.Hosting;
 
-public sealed class PublicInlineEditorAccessTests(DevelopmentHttpHostFixture fixture)
-    : IClassFixture<DevelopmentHttpHostFixture>
+public sealed class PublicInlineEditorAccessTests(PublicInlineEditorAccessTests.EditorHostFixture fixture)
+    : IClassFixture<PublicInlineEditorAccessTests.EditorHostFixture>
 {
     [Theory]
     [InlineData(null, null, false)]
@@ -192,7 +195,9 @@ public sealed class PublicInlineEditorAccessTests(DevelopmentHttpHostFixture fix
     public async Task PersistentEditorCookie_RequiresAdministratorEveryTime(
         string? user, string? role, bool expectEditor)
     {
-        using var client = fixture.Factory.CreateClient(new WebApplicationFactoryClientOptions
+        var factory = fixture.HealthyCatalogFactory;
+
+        using var client = factory.CreateClient(new WebApplicationFactoryClientOptions
         {
             BaseAddress = new Uri("https://localhost"), AllowAutoRedirect = false
         });
@@ -215,7 +220,9 @@ public sealed class PublicInlineEditorAccessTests(DevelopmentHttpHostFixture fix
     [Fact]
     public async Task EditingPreference_DoesNotLeakIntoAnonymousPublicHtml()
     {
-        using var client = fixture.Factory.CreateClient(new WebApplicationFactoryClientOptions
+        var factory = fixture.HealthyCatalogFactory;
+
+        using var client = factory.CreateClient(new WebApplicationFactoryClientOptions
         {
             BaseAddress = new Uri("https://localhost"), AllowAutoRedirect = false
         });
@@ -248,5 +255,40 @@ public sealed class PublicInlineEditorAccessTests(DevelopmentHttpHostFixture fix
         }
         using var response = await client.SendAsync(request);
         Assert.Equal(expected, response.StatusCode);
+    }
+
+    public sealed class EditorHostFixture : IAsyncLifetime
+    {
+        public RevestikWebApplicationFactory Factory { get; } = new("Development");
+        public WebApplicationFactory<Program> HealthyCatalogFactory { get; }
+
+        public EditorHostFixture()
+        {
+            HealthyCatalogFactory = Factory.WithWebHostBuilder(builder =>
+                builder.ConfigureTestServices(services =>
+                {
+                    services.AddHttpClient<PublicCatalogReader>()
+                        .ConfigurePrimaryHttpMessageHandler(() =>
+                            new SeoHealthyPublicHttpHandler());
+
+                    services.AddHttpClient<FinishesHeroReader>()
+                        .ConfigurePrimaryHttpMessageHandler(() =>
+                            new SeoHealthyPublicHttpHandler());
+                }));
+        }
+
+        public Task InitializeAsync() => Task.CompletedTask;
+
+        public async Task DisposeAsync()
+        {
+            try
+            {
+                await HealthyCatalogFactory.DisposeAsync();
+            }
+            finally
+            {
+                await Factory.DisposeAsync();
+            }
+        }
     }
 }

@@ -14,7 +14,13 @@
     {
         <meta name="description" content="@project.SeoDescription" />
     }
-    <meta name="robots" content="noindex,follow" />
+    <PublicSeoLinks
+        Title="@project?.SeoTitle"
+        Description="@project?.SeoDescription"
+        ImagePath="@PublicSeoMetadata.ProjectImage(project)"
+        StructuredProject="@project"
+        Verified="@(!loadFailed && project is not null && project.Slug == Slug)"
+        AvailableLanguages="@PublicSeoLanguages.ForProject(project)" />
 </HeadContent>
 <main id="main" class="subpage project-detail">
     <div class="subpage-inner">
@@ -42,9 +48,9 @@
                          style="@PhotoDimensions(photo)" @key="photo.Id">
                         <button type="button" class="project-detail-photo public-photo-trigger"
                                 data-public-image data-gallery="@item.Slug" data-full-src="@source"
-                                data-image-label="@photo.Alt" aria-haspopup="dialog"
+                                data-image-label="@(PublicImageText.ForProject(photo.Alt, item.Name))" aria-haspopup="dialog"
                                 aria-label="@L("Ampliar fotografía", "Enlarge photograph", "Foto vergrößern")">
-                            <img src="@source" alt="@photo.Alt" width="@photo.Width" height="@photo.Height"
+                            <img src="@source" alt="@(PublicImageText.ForProject(photo.Alt, item.Name))" width="@photo.Width" height="@photo.Height"
                                  loading="@(photo.Role == "ProjectCover" ? "eager" : "lazy")" decoding="async" />
                             <span class="public-photo-zoom" aria-hidden="true">&#x2922;</span>
                         </button>

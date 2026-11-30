@@ -15,6 +15,7 @@ public sealed class ElectronicDocumentReferenceLinkServiceTests
     public async Task Suggest_ExactClaveAndParties_OffersMatchingDocument()
     {
         await using var db = CreateDb();
+        await using var inMemoryCleanup = new InMemoryTestDatabaseCleanup(db);
         var (note, original, reference) = Seed(db);
         var suggestions = await new ElectronicDocumentReferenceLinkService(db).SuggestAsync(note.Id);
         Assert.Equal(original.Id, Assert.Single(suggestions).SuggestedDocumentId);
@@ -26,6 +27,7 @@ public sealed class ElectronicDocumentReferenceLinkServiceTests
     public async Task Suggest_ConsecutiveOnly_RequiresManualReview()
     {
         await using var db = CreateDb();
+        await using var inMemoryCleanup = new InMemoryTestDatabaseCleanup(db);
         var (note, original, reference) = Seed(db);
         reference.ReferenceNumber = original.NumeroConsecutivo;
         await db.SaveChangesAsync();
@@ -38,6 +40,7 @@ public sealed class ElectronicDocumentReferenceLinkServiceTests
     public async Task Link_ExactMatch_DoesNotApproveOrChangeAmounts()
     {
         await using var db = CreateDb();
+        await using var inMemoryCleanup = new InMemoryTestDatabaseCleanup(db);
         var (note, original, reference) = Seed(db);
         var total = note.TotalDocument;
         await new ElectronicDocumentReferenceLinkService(db).LinkAsync(reference.Id, original.Id);
@@ -51,6 +54,7 @@ public sealed class ElectronicDocumentReferenceLinkServiceTests
     public async Task Link_DifferentIssuer_IsRejectedWithoutPersistence()
     {
         await using var db = CreateDb();
+        await using var inMemoryCleanup = new InMemoryTestDatabaseCleanup(db);
         var (_, original, reference) = Seed(db);
         original.IssuerIdentification = "9999999999";
         await db.SaveChangesAsync();
@@ -63,6 +67,7 @@ public sealed class ElectronicDocumentReferenceLinkServiceTests
     public async Task Link_ApprovedAdjustment_CannotChangeReference()
     {
         await using var db = CreateDb();
+        await using var inMemoryCleanup = new InMemoryTestDatabaseCleanup(db);
         var (note, original, reference) = Seed(db);
         note.AdjustmentStatus = ElectronicDocumentAdjustmentStatus.Approved;
         await db.SaveChangesAsync();
@@ -75,6 +80,7 @@ public sealed class ElectronicDocumentReferenceLinkServiceTests
     public async Task Link_OriginalWithWrongDirection_IsRejected()
     {
         await using var db = CreateDb();
+        await using var inMemoryCleanup = new InMemoryTestDatabaseCleanup(db);
         var (_, original, reference) = Seed(db);
         original.Direction = ElectronicDocumentDirection.Issued;
         await db.SaveChangesAsync();
@@ -86,6 +92,7 @@ public sealed class ElectronicDocumentReferenceLinkServiceTests
     public async Task Suggest_DifferentCurrency_ReturnsIncompatibleAndNeverSuggests()
     {
         await using var db = CreateDb();
+        await using var inMemoryCleanup = new InMemoryTestDatabaseCleanup(db);
         var (note, original, reference) = Seed(db);
         note.CurrencyCode = "CRC";
         original.CurrencyCode = "USD";
@@ -102,6 +109,7 @@ public sealed class ElectronicDocumentReferenceLinkServiceTests
     public async Task Suggest_UnknownFiscalKey_DistinguishesNotFound()
     {
         await using var db = CreateDb();
+        await using var inMemoryCleanup = new InMemoryTestDatabaseCleanup(db);
         var (note, _, reference) = Seed(db);
         reference.ReferenceNumber = "50602102600310115777600500001010000051684120639724";
         await db.SaveChangesAsync();
@@ -114,6 +122,7 @@ public sealed class ElectronicDocumentReferenceLinkServiceTests
     public async Task Suggest_DifferentIssueDate_ReturnsIncompatible()
     {
         await using var db = CreateDb();
+        await using var inMemoryCleanup = new InMemoryTestDatabaseCleanup(db);
         var (note, original, _) = Seed(db);
         original.FechaEmision = IssueDate.AddDays(-1);
         await db.SaveChangesAsync();
@@ -125,6 +134,7 @@ public sealed class ElectronicDocumentReferenceLinkServiceTests
     public async Task Link_SameCalendarDayDifferentTime_PreservesOriginalOffset()
     {
         await using var db = CreateDb();
+        await using var inMemoryCleanup = new InMemoryTestDatabaseCleanup(db);
         var (note, original, reference) = Seed(db);
         note.CurrencyCode = original.CurrencyCode = "CRC";
         original.FechaEmision = new DateTimeOffset(2026, 10, 2, 23, 58, 0, TimeSpan.FromHours(-6));

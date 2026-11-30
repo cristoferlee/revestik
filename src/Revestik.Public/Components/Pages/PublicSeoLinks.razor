@@ -1,0 +1,101 @@
+@using Microsoft.AspNetCore.Http
+@using Revestik.Public.Services
+@using Revestik.Public.Hosting
+@inject NavigationManager Navigation
+@inject IConfiguration Configuration
+
+@{
+    var editing = RequestContext is { } request &&
+        request.User.Identity?.IsAuthenticated == true &&
+        request.User.IsInRole("Administrator") &&
+        PublicEditorAccess.IsEditorRequested(request);
+}
+
+@if (PublicSeoResponse.UsesResolvedHead(Navigation.Uri))
+{
+    <meta name="robots" content="@PublicSeoPolicy.HtmlDirective(true, editing, PublicSeoResponse.ResolvedStatus(RequestContext))" />
+}
+
+@if (Verified &&
+    RequestContext is { } context &&
+    PublicSeoResponse.ResolvedStatus(context) == StatusCodes.Status200OK &&
+    !editing)
+{
+    var links = PublicSeoUrls.ForVerifiedContent(
+        Navigation.Uri,
+        Configuration["PublicSite:BaseUrl"],
+        AvailableLanguages);
+
+    if (links is not null)
+    {
+        if (EmitCanonical)
+        {
+            <link rel="canonical" href="@links.Canonical" />
+            @foreach (var alternate in links.Alternates)
+            {
+                <link rel="alternate" hreflang="@alternate.Language" href="@alternate.Url" />
+            }
+        }
+
+        if (!string.IsNullOrWhiteSpace(Title) &&
+            !string.IsNullOrWhiteSpace(Description))
+        {
+            var image = PublicSeoMetadata.SocialImage(
+                links.Canonical, ImagePath);
+
+            <meta property="og:type" content="website" />
+            <meta property="og:site_name" content="REVESTIK" />
+            <meta property="og:title" content="@Title" />
+            <meta property="og:description" content="@Description" />
+            <meta property="og:url" content="@links.Canonical" />
+
+            if (image is not null)
+            {
+                <meta property="og:image" content="@image" />
+            }
+
+            var json = PublicSeoStructuredData.Build(
+                links.Canonical,
+                Title,
+                Description,
+                ImagePath,
+                StructuredProduct,
+                StructuredProject);
+
+            if (json is not null)
+            {
+                @((MarkupString)("<script type=\"application/ld+json\">" +
+                    json + "</script>"))
+            }
+        }
+    }
+}
+
+@code {
+    [CascadingParameter]
+    private HttpContext? RequestContext { get; set; }
+
+    [Parameter]
+    public bool Verified { get; set; }
+
+    [Parameter]
+    public bool EmitCanonical { get; set; } = true;
+
+    [Parameter]
+    public string? Title { get; set; }
+
+    [Parameter]
+    public string? Description { get; set; }
+
+    [Parameter]
+    public string? ImagePath { get; set; }
+
+    [Parameter]
+    public ProductDto? StructuredProduct { get; set; }
+
+    [Parameter]
+    public ProjectDetailDto? StructuredProject { get; set; }
+
+    [Parameter]
+    public IEnumerable<string>? AvailableLanguages { get; set; }
+}

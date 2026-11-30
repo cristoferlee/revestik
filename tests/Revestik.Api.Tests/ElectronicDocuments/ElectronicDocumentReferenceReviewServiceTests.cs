@@ -12,6 +12,7 @@ public sealed class ElectronicDocumentReferenceReviewServiceTests
     public async Task Review_NoteWithUnknownReference_DoesNotLinkOrApprove()
     {
         await using var db = CreateDb();
+        await using var inMemoryCleanup = new InMemoryTestDatabaseCleanup(db);
         var note = new ElectronicDocument
         {
             DocumentType = ElectronicDocumentType.CreditNote,
@@ -38,6 +39,7 @@ public sealed class ElectronicDocumentReferenceReviewServiceTests
     public async Task Review_ApprovedNote_IsRejected()
     {
         await using var db = CreateDb();
+        await using var inMemoryCleanup = new InMemoryTestDatabaseCleanup(db);
         var note = new ElectronicDocument
         {
             DocumentType = ElectronicDocumentType.DebitNote,

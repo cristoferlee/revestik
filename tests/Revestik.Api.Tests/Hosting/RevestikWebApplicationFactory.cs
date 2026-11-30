@@ -14,6 +14,7 @@ using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
 using Revestik.Api.Data;
 using Revestik.Api.Services.PublicCatalog;
+using Revestik.Public.Services;
 
 namespace Revestik.Api.Tests.Hosting;
 
@@ -27,6 +28,10 @@ public sealed class RevestikWebApplicationFactory(
     private readonly string inMemoryDatabaseName =
         $"RevestikHostingTests-{Guid.NewGuid()}";
 
+    // Keep the InMemory store scoped to this factory, not the provider-wide
+    // default root. Contexts and derived hosts of this factory share its data.
+    private readonly InMemoryDatabaseRoot inMemoryDatabaseRoot = new();
+
     private readonly string productionStorageRoot = Path.Combine(
         Path.GetTempPath(),
         $"revestik-production-host-tests-{Guid.NewGuid():N}");
@@ -38,7 +43,31 @@ public sealed class RevestikWebApplicationFactory(
 
     public string PublicMediaTestRoot => publicMediaTestRoot;
 
-    private string? productionCertificateBase64;
+    // Shared immutable test inputs, never production credentials or uploaded files.
+    private static readonly Lazy<string> ProductionCertificateBase64 =
+        new(CreateProductionCertificate);
+    private static readonly Lazy<string> ProductionWebRoot =
+        new(CreateProductionWebRoot);
+
+    private string DefaultProjectFileStorageRoot => Path.Combine(
+        Path.GetTempPath(), "revestik-test-files-" + inMemoryDatabaseName);
+
+    private static string CreateProductionCertificate()
+    {
+        using var rsa = RSA.Create(2048);
+        var request = new CertificateRequest(
+            "CN=Revestik-ProductionHostingTests",
+            rsa,
+            HashAlgorithmName.SHA256,
+            RSASignaturePadding.Pkcs1);
+
+        using var certificate = request.CreateSelfSigned(
+            DateTimeOffset.UtcNow.AddDays(-1),
+            DateTimeOffset.UtcNow.AddDays(2));
+
+        return Convert.ToBase64String(
+            certificate.Export(X509ContentType.Pkcs12, "test-only-password"));
+    }
 
     protected override IHost CreateHost(IHostBuilder builder)
     {
@@ -46,27 +75,13 @@ public sealed class RevestikWebApplicationFactory(
         {
             Directory.CreateDirectory(productionStorageRoot);
 
-            using var rsa = RSA.Create(2048);
-            var request = new CertificateRequest(
-                "CN=Revestik-ProductionHostingTests",
-                rsa,
-                HashAlgorithmName.SHA256,
-                RSASignaturePadding.Pkcs1);
-
-            using var certificate = request.CreateSelfSigned(
-                DateTimeOffset.UtcNow.AddDays(-1),
-                DateTimeOffset.UtcNow.AddDays(2));
-
-            productionCertificateBase64 = Convert.ToBase64String(
-                certificate.Export(X509ContentType.Pkcs12, "test-only-password"));
-
             // Minimal hosting consumes these settings before builder.Build().
             // DeferredHostBuilder forwards host configuration to the entry point.
             builder.ConfigureHostConfiguration(configuration =>
                 configuration.AddInMemoryCollection(new Dictionary<string, string?>
                 {
                     ["RevestikStorage:RootPath"] = productionStorageRoot,
-                    ["DataProtection:CertificateBase64"] = productionCertificateBase64,
+                    ["DataProtection:CertificateBase64"] = ProductionCertificateBase64.Value,
                     ["DataProtection:CertificatePassword"] = "test-only-password"
                 }));
         }
@@ -79,7 +94,9 @@ public sealed class RevestikWebApplicationFactory(
         builder.UseEnvironment(environmentName);
 
         // Use the appropriate static asset structure for the environment.
-        builder.UseWebRoot(GetClientWebRoot(environmentName));
+        builder.UseWebRoot(environmentName == "Production"
+            ? ProductionWebRoot.Value
+            : GetClientWebRoot());
 
         builder.UseSetting(
             "ConnectionStrings:RevestikDatabase",
@@ -99,7 +116,9 @@ public sealed class RevestikWebApplicationFactory(
                             : null,
 
                     ["DataProtection:CertificateBase64"] =
-                        productionCertificateBase64,
+                        environmentName == "Production"
+                            ? ProductionCertificateBase64.Value
+                            : null,
 
                     ["DataProtection:CertificatePassword"] =
                         environmentName == "Production"
@@ -120,10 +139,7 @@ public sealed class RevestikWebApplicationFactory(
                         "false",
 
                     ["ProjectFileStorage:RootPath"] =
-                        projectFileStorageRoot ??
-                        Path.Combine(
-                            Path.GetTempPath(),
-                            "revestik-test-files-" + inMemoryDatabaseName)
+                        projectFileStorageRoot ?? DefaultProjectFileStorageRoot
                 });
         });
 
@@ -138,7 +154,8 @@ public sealed class RevestikWebApplicationFactory(
             {
                 if (databaseConnectionString is null)
                 {
-                    options.UseInMemoryDatabase(inMemoryDatabaseName);
+                    options.UseInMemoryDatabase(
+                        inMemoryDatabaseName, inMemoryDatabaseRoot);
                 }
                 else
                 {
@@ -175,11 +192,23 @@ public sealed class RevestikWebApplicationFactory(
                     TestAuthenticationHandler.SchemeName,
                     _ => { });
 
+            // Test hosts are short-lived. Expire public reader handlers sooner
+            // to reduce deferred retention by IHttpClientFactory. Production
+            // registrations retain their normal lifetime; per-test overrides
+            // can still specify a different lifetime when required.
+            var publicReaderHandlerLifetime = TimeSpan.FromSeconds(1);
+            services.AddHttpClient<PublicCatalogReader>()
+                .SetHandlerLifetime(publicReaderHandlerLifetime);
+            services.AddHttpClient<FinishesHeroReader>()
+                .SetHandlerLifetime(publicReaderHandlerLifetime);
+            services.AddHttpClient<PublicProjectsReader>()
+                .SetHandlerLifetime(publicReaderHandlerLifetime);
+
             customizeTestServices?.Invoke(services);
         });
     }
 
-    private static string GetClientWebRoot(string environmentName)
+    private static string GetClientWebRoot()
     {
         var directory = new DirectoryInfo(AppContext.BaseDirectory);
 
@@ -196,46 +225,79 @@ public sealed class RevestikWebApplicationFactory(
                 "The repository root could not be located.");
         }
 
-        var source = Path.Combine(
+        return Path.Combine(
             directory.FullName,
             "src",
             "Revestik.Client",
             "wwwroot");
+    }
 
-        if (environmentName != "Production")
-        {
-            return source;
-        }
+    private static string CreateProductionWebRoot()
+    {
+        var source = GetClientWebRoot();
 
-        // Reproduce the published /administracion/ directory structure
-        // for production hosting tests.
+        // Reproduce the published /administracion/ layout once per test process.
+        // Only static assets are shared. No test should write to this snapshot.
         var testRoot = Path.Combine(
             Path.GetTempPath(),
             "revestik-hosting-" + Guid.NewGuid().ToString("N"));
 
-        var destination = Path.Combine(
-            testRoot,
-            "administracion");
-
-        Directory.CreateDirectory(destination);
-
-        foreach (var file in Directory.EnumerateFiles(
-                     source,
-                     "*",
-                     SearchOption.AllDirectories))
+        try
         {
-            var relative = Path.GetRelativePath(source, file);
+            var destination = Path.Combine(testRoot, "administracion");
+            Directory.CreateDirectory(destination);
 
-            var target = Path.Combine(
-                destination,
-                relative);
-
-            Directory.CreateDirectory(
-                Path.GetDirectoryName(target)!);
-
-            File.Copy(file, target);
+            foreach (var file in Directory.EnumerateFiles(
+                         source, "*", SearchOption.AllDirectories))
+            {
+                var relative = Path.GetRelativePath(source, file);
+                var target = Path.Combine(destination, relative);
+                Directory.CreateDirectory(Path.GetDirectoryName(target)!);
+                File.Copy(file, target);
+            }
+        }
+        catch
+        {
+            DeleteOwnedDirectory(testRoot);
+            throw;
         }
 
+        // A factory may be disposed while another factory still serves assets.
+        // Keep the shared snapshot until this test process exits normally.
+        AppDomain.CurrentDomain.ProcessExit += (_, _) =>
+            DeleteOwnedDirectory(testRoot);
+
         return testRoot;
+    }
+
+    public override async ValueTask DisposeAsync()
+    {
+        // The base implementation stops the host and disposes derived factories.
+        // Synchronous Dispose() also reaches this override through the base class.
+        await base.DisposeAsync().ConfigureAwait(false);
+
+        DeleteOwnedDirectory(publicMediaTestRoot);
+        DeleteOwnedDirectory(productionStorageRoot);
+
+        // Caller-provided directories are not owned by this factory.
+        if (projectFileStorageRoot is null)
+            DeleteOwnedDirectory(DefaultProjectFileStorageRoot);
+    }
+
+    private static void DeleteOwnedDirectory(string path)
+    {
+        try
+        {
+            if (Directory.Exists(path))
+                Directory.Delete(path, recursive: true);
+        }
+        catch (IOException ex)
+        {
+            Console.Error.WriteLine($"Test directory cleanup failed: {path}: {ex.Message}");
+        }
+        catch (UnauthorizedAccessException ex)
+        {
+            Console.Error.WriteLine($"Test directory cleanup failed: {path}: {ex.Message}");
+        }
     }
 }

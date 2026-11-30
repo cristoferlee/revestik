@@ -64,6 +64,36 @@ public sealed class PublicProjectReadSqlTests(SqlServerIntegrationTestFixture fi
         Assert.NotNull(detail);
         Assert.Equal("Proyecto de ejemplo", detail.Name);
         Assert.Equal("Recepción institucional", detail.Photos.Single().Alt);
+        Assert.Equal(new[] { "es" }, detail.AvailableLanguages);
+
+        project.Translations.Add(new PublicProjectTranslation
+        {
+            LanguageCode = "en",
+            Name = "Example project",
+            Description = "Materials and finishes"
+        });
+
+        await db.SaveChangesAsync();
+
+        var english = await PublicProjectReader.GetAsync(
+            db, project.Slug, "en", default);
+
+        var german = await PublicProjectReader.GetAsync(
+            db, project.Slug, "de", default);
+
+        Assert.NotNull(english);
+        Assert.NotNull(german);
+
+        Assert.Equal("Example project", english.Name);
+        Assert.Equal("Proyecto de ejemplo", german.Name);
+
+        Assert.Equal(
+            new[] { "es", "en" },
+            english.AvailableLanguages);
+
+        Assert.Equal(
+            english.AvailableLanguages.ToArray(),
+            german.AvailableLanguages.ToArray());
 
         project.IsPublished = false;
         await db.SaveChangesAsync();

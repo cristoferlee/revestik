@@ -15,6 +15,7 @@ public sealed class InventoryServiceFifoIntegrationTests
     public async Task InitialStock_CreatesKnownCostLayer()
     {
         await using var db = CreateDb();
+        await using var databaseCleanup = new InMemoryTestDatabaseCleanup(db);
         var product = await SeedProductAsync(db, 1000m);
         var service = new InventoryService(db);
 
@@ -34,6 +35,7 @@ public sealed class InventoryServiceFifoIntegrationTests
     public async Task InitialStock_Zero_CreatesNoLayer()
     {
         await using var db = CreateDb();
+        await using var databaseCleanup = new InMemoryTestDatabaseCleanup(db);
         var product = await SeedProductAsync(db, 1000m);
         var service = new InventoryService(db);
 
@@ -51,6 +53,7 @@ public sealed class InventoryServiceFifoIntegrationTests
     public async Task AdjustmentIncrease_CreatesUnknownCostLayer()
     {
         await using var db = CreateDb();
+        await using var databaseCleanup = new InMemoryTestDatabaseCleanup(db);
         var product = await SeedInitializedAsync(db, 30m, 1000m);
         var service = new InventoryService(db);
 
@@ -75,6 +78,7 @@ public sealed class InventoryServiceFifoIntegrationTests
     public async Task AdjustmentDecrease_ConsumesHistoricalCostsInFifoOrder()
     {
         await using var db = CreateDb();
+        await using var databaseCleanup = new InMemoryTestDatabaseCleanup(db);
         var product = await SeedInitializedAsync(db, 30m, 1000m);
 
         var secondMovement = new InventoryMovement
@@ -128,6 +132,7 @@ public sealed class InventoryServiceFifoIntegrationTests
     public async Task Adjustment_WhenLayersDoNotMatchStock_Throws()
     {
         await using var db = CreateDb();
+        await using var databaseCleanup = new InMemoryTestDatabaseCleanup(db);
         var product = await SeedInitializedAsync(db, 10m, 1000m);
         product.StockQuantity = 12m;
         await db.SaveChangesAsync();

@@ -23,6 +23,7 @@ public sealed class LegacyQuarantineRecoveryTests
         HaciendaXmlDocumentKind kind, ElectronicDocumentType expected)
     {
         await using var f = new Fixture(kind);
+        await using var inMemoryCleanup = new InMemoryTestDatabaseCleanup(f.Db);
         var staged = await f.Inbox.StageAsync([1, 2, 3], "legacy.xml", "Gmail:test", default);
         await f.MarkLegacyAsync(staged.Id);
         var accepted = await f.Inbox.AcceptAsync(staged.Id, "tester", default);
@@ -41,6 +42,7 @@ public sealed class LegacyQuarantineRecoveryTests
     public async Task Duplicate_RejectOnlyRemovesQuarantineCopy()
     {
         await using var f = new Fixture(HaciendaXmlDocumentKind.TiqueteElectronico);
+        await using var inMemoryCleanup = new InMemoryTestDatabaseCleanup(f.Db);
         var first = await f.Inbox.StageAsync([1], "first.xml", "Gmail:test", default);
         await f.Inbox.AcceptAsync(first.Id, "tester", default);
         var duplicate = await f.Inbox.StageAsync([1], "second.xml", "Gmail:test", default);
@@ -56,6 +58,7 @@ public sealed class LegacyQuarantineRecoveryTests
     public async Task DuplicatePendingDocument_DoesNotCreateAnotherInboxCopy()
     {
         await using var f = new Fixture(HaciendaXmlDocumentKind.TiqueteElectronico);
+        await using var inMemoryCleanup = new InMemoryTestDatabaseCleanup(f.Db);
         var first = await f.Inbox.StageAsync([1], "first.xml", "Gmail:first", default);
         Assert.Equal(ReceivedDocumentInboxStatus.PendingReview, first.Status);
 

@@ -1,6 +1,20 @@
 @using Revestik.Public.Services
+@using Revestik.Public.Hosting
+@using Microsoft.AspNetCore.Http
 @inject PublicProjectsReader Projects
 @inject NavigationManager Navigation
+
+@if (!IsFeatured && SeoDescription is not null)
+{
+    <HeadContent>
+        <meta name="description" content="@SeoDescription" />
+        <PublicSeoLinks
+            Title="@PublicSeoMetadata.Editorial(Language, 1).Title"
+            Description="@SeoDescription"
+            Verified="@(!loadFailed && seoPageVerified)"
+            AvailableLanguages="@(new[] { "es", "en", "de" })" />
+    </HeadContent>
+}
 
 <div class="featured-projects-grid">
     @foreach (var project in items)
@@ -9,7 +23,7 @@
         <article class="featured-project" data-editor-project-id="@project.Id" @key="project.Id">
             <a class="featured-project-link" href="@(SiteLinks.Path(Language, 1) + "/" + Uri.EscapeDataString(project.Slug))" aria-label="@project.Name">
                 <div class="featured-project-image">
-                    <img class="revestik-project-preview-photo" src="@src" alt="@project.CoverAlt"
+                    <img class="revestik-project-preview-photo" src="@src" alt="@(PublicImageText.ForProject(project.CoverAlt, project.Name))"
                          loading="lazy" decoding="async" width="680" height="510" />
                 </div>
                 <div class="featured-project-description">
@@ -58,6 +72,11 @@ else if (items.Count == 0 && !IsFeatured)
 @code {
     [Parameter, EditorRequired] public string Language { get; set; } = "es";
     [Parameter] public int Page { get; set; } = 1;
+    [Parameter] public string? SeoDescription { get; set; }
+    [CascadingParameter]
+    private HttpContext? RequestContext { get; set; }
+
+    private bool seoPageVerified;
     private readonly List<ProjectPreviewDto> items = [];
     private int total;
     private int pageSize = 12;
@@ -71,6 +90,7 @@ else if (items.Count == 0 && !IsFeatured)
         items.Clear();
         total = 0;
         loadFailed = false;
+        seoPageVerified = false;
         try
         {
             if (IsFeatured)
@@ -83,9 +103,32 @@ else if (items.Count == 0 && !IsFeatured)
                 items.AddRange(result.Items);
                 total = result.Total;
                 pageSize = Math.Max(1, result.PageSize);
+                seoPageVerified = PublicSeoUrls.IsVerifiedPage(
+                    Page, result.PageNumber, result.PageSize,
+                    result.Total, result.Items.Count);
+
+                if (SeoDescription is not null)
+                {
+                    PublicSeoResponse.ApplyPageStatus(
+                        RequestContext,
+                        Page, result.PageNumber, result.PageSize,
+                        result.Total, result.Items.Count);
+                }
             }
         }
         catch (HttpRequestException) { loadFailed = true; }
         catch (TaskCanceledException) { loadFailed = true; }
+        finally
+        {
+            // The homepage uses featured projects.
+            // A featured-content failure must not change its status.
+            if (!IsFeatured &&
+                SeoDescription is not null &&
+                loadFailed)
+            {
+                PublicSeoResponse.ApplyError(
+                    RequestContext, unavailable: true);
+            }
+        }
     }
 }

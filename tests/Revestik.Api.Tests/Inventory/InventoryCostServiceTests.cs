@@ -12,6 +12,7 @@ public sealed class InventoryCostServiceTests
     public async Task ConsumeFifo_ConsumesOldestLayerFirst()
     {
         await using var db = CreateDb();
+        await using var databaseCleanup = new InMemoryTestDatabaseCleanup(db);
         var product = await SeedProductAsync(db, 13m);
 
         var m1 = Movement(product.Id, 5m, 8000m, DateTime.UtcNow.AddMinutes(-2));
@@ -55,6 +56,7 @@ public sealed class InventoryCostServiceTests
     public async Task ConsumeFifo_AllowsUnknownCost()
     {
         await using var db = CreateDb();
+        await using var databaseCleanup = new InMemoryTestDatabaseCleanup(db);
         var product = await SeedProductAsync(db, 2m);
         var source = Movement(product.Id, 2m, null, DateTime.UtcNow);
         db.InventoryMovements.Add(source);
@@ -91,6 +93,7 @@ public sealed class InventoryCostServiceTests
     public async Task EnsureBalance_WhenLayersDifferFromStock_Throws()
     {
         await using var db = CreateDb();
+        await using var databaseCleanup = new InMemoryTestDatabaseCleanup(db);
         var product = await SeedProductAsync(db, 5m);
         var source = Movement(product.Id, 4m, 1000m, DateTime.UtcNow);
         db.InventoryMovements.Add(source);
@@ -110,6 +113,7 @@ public sealed class InventoryCostServiceTests
     public async Task CreateLayer_AllowsUnknownCost()
     {
         await using var db = CreateDb();
+        await using var databaseCleanup = new InMemoryTestDatabaseCleanup(db);
         var product = await SeedProductAsync(db, 0m);
         var source = Movement(product.Id, 3m, null, DateTime.UtcNow);
         db.InventoryMovements.Add(source);

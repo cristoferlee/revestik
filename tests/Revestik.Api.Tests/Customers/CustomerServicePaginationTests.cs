@@ -12,6 +12,7 @@ public sealed class CustomerServicePaginationTests
     public async Task GetPageAsync_OrdersNumericNamedLegalEntitiesFirst()
     {
         await using var dbContext = CreateDbContext();
+        await using var databaseCleanup = new InMemoryTestDatabaseCleanup(dbContext);
         await SeedCustomersAsync(dbContext);
 
         var service = new CustomerService(dbContext);
@@ -41,6 +42,7 @@ public sealed class CustomerServicePaginationTests
     public async Task GetPageAsync_WithIdentificationType_FiltersResults()
     {
         await using var dbContext = CreateDbContext();
+        await using var databaseCleanup = new InMemoryTestDatabaseCleanup(dbContext);
         await SeedCustomersAsync(dbContext);
 
         var service = new CustomerService(dbContext);
@@ -67,6 +69,7 @@ public sealed class CustomerServicePaginationTests
     public async Task GetPageAsync_WithSearch_FiltersByNameOnly()
     {
         await using var dbContext = CreateDbContext();
+        await using var databaseCleanup = new InMemoryTestDatabaseCleanup(dbContext);
         await SeedCustomersAsync(dbContext);
 
         var service = new CustomerService(dbContext);
@@ -88,6 +91,7 @@ public sealed class CustomerServicePaginationTests
     public async Task GetPageAsync_WithSecondPage_ReturnsExpectedItemsAndMetadata()
     {
         await using var dbContext = CreateDbContext();
+        await using var databaseCleanup = new InMemoryTestDatabaseCleanup(dbContext);
         await SeedCustomersAsync(dbContext);
 
         var service = new CustomerService(dbContext);
@@ -116,6 +120,7 @@ public sealed class CustomerServicePaginationTests
     public async Task GetPageAsync_WithPageBeyondResults_ReturnsEmptyPage()
     {
         await using var dbContext = CreateDbContext();
+        await using var databaseCleanup = new InMemoryTestDatabaseCleanup(dbContext);
         await SeedCustomersAsync(dbContext);
 
         var service = new CustomerService(dbContext);

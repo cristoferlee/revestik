@@ -99,5 +99,11 @@ public sealed class PublicCatalogTestMediaIsolationTests
             if (key is not null) firstStorage.DeleteActive(key);
             firstStorage.DeletePending(token);
         }
+
+        // Both disposal paths must release the factory-owned media directories.
+        firstFactory.Dispose();
+        await secondFactory.DisposeAsync();
+        Assert.False(Directory.Exists(firstRoot));
+        Assert.False(Directory.Exists(secondRoot));
     }
 }

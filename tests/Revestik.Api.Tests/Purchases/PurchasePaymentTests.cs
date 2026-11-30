@@ -14,6 +14,7 @@ public sealed class PurchasePaymentTests
     public async Task CreateCreditPurchase_WithAdvance_DerivesBalanceAndDueDate()
     {
         await using var db = CreateDb();
+        await using var inMemoryCleanup = new InMemoryTestDatabaseCleanup(db);
         var fixture = await SeedCatalogAsync(db);
         var service = new PurchaseService(db);
 
@@ -58,6 +59,7 @@ public sealed class PurchasePaymentTests
     public async Task CreateCashPurchase_WhenNotFullyPaid_Throws()
     {
         await using var db = CreateDb();
+        await using var inMemoryCleanup = new InMemoryTestDatabaseCleanup(db);
         var fixture = await SeedCatalogAsync(db);
         var service = new PurchaseService(db);
 
@@ -94,6 +96,7 @@ public sealed class PurchasePaymentTests
     public async Task RegisterPayment_WhenAmountExceedsBalance_Throws()
     {
         await using var db = CreateDb();
+        await using var inMemoryCleanup = new InMemoryTestDatabaseCleanup(db);
         var fixture = await SeedCatalogAsync(db);
         var service = new PurchaseService(db);
 
@@ -119,6 +122,7 @@ public sealed class PurchasePaymentTests
     public async Task RegisterPayment_CompletesBalance()
     {
         await using var db = CreateDb();
+        await using var inMemoryCleanup = new InMemoryTestDatabaseCleanup(db);
         var fixture = await SeedCatalogAsync(db);
         var service = new PurchaseService(db);
 
@@ -150,6 +154,7 @@ public sealed class PurchasePaymentTests
     public async Task VoidPayment_PreservesHistoryAndReopensBalance()
     {
         await using var db = CreateDb();
+        await using var inMemoryCleanup = new InMemoryTestDatabaseCleanup(db);
         var fixture = await SeedCatalogAsync(db);
         var service = new PurchaseService(db);
 
@@ -188,6 +193,7 @@ public sealed class PurchasePaymentTests
     public async Task UsdPayment_RequiresPaymentDateExchangeRate()
     {
         await using var db = CreateDb();
+        await using var inMemoryCleanup = new InMemoryTestDatabaseCleanup(db);
         var fixture = await SeedCatalogAsync(db);
         var service = new PurchaseService(db);
 

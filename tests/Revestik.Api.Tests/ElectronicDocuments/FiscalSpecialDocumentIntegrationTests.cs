@@ -18,6 +18,7 @@ public sealed class FiscalSpecialDocumentIntegrationTests
         HaciendaXmlDocumentKind kind, ElectronicDocumentType expected)
     {
         await using var db = NewDb();
+        await using var inMemoryCleanup = new InMemoryTestDatabaseCleanup(db);
         await SeedUser(db);
         var references = Enumerable.Range(1, 10)
             .Select(i => Reference(i)).ToArray();
@@ -47,6 +48,7 @@ public sealed class FiscalSpecialDocumentIntegrationTests
     public async Task Notes_RejectMoreThanTenReferencesWithoutPersistence(HaciendaXmlDocumentKind kind)
     {
         await using var db = NewDb();
+        await using var inMemoryCleanup = new InMemoryTestDatabaseCleanup(db);
         await SeedUser(db);
         var document = Document(kind, references: Enumerable.Range(1, 11).Select(Reference).ToArray());
         await Assert.ThrowsAsync<ElectronicDocumentXmlException>(() =>
@@ -63,6 +65,7 @@ public sealed class FiscalSpecialDocumentIntegrationTests
         HaciendaXmlDocumentKind kind, ElectronicDocumentType expected)
     {
         await using var db = NewDb();
+        await using var inMemoryCleanup = new InMemoryTestDatabaseCleanup(db);
         await SeedUser(db);
         var document = Document(kind);
         await Service(db, document).ImportAsync([2, 3], "tester", default);
@@ -87,6 +90,7 @@ public sealed class FiscalSpecialDocumentIntegrationTests
     public async Task SpecialDocuments_RejectUnrelatedRecipient(HaciendaXmlDocumentKind kind)
     {
         await using var db = NewDb();
+        await using var inMemoryCleanup = new InMemoryTestDatabaseCleanup(db);
         await SeedUser(db);
         var document = Document(kind) with
         {

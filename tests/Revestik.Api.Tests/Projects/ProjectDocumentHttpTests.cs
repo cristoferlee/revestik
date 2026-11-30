@@ -34,10 +34,8 @@ public sealed class ProjectDocumentHttpTests(SqlServerIntegrationTestFixture fix
             ProvinceCode = "4", CantonCode = "01", DistrictCode = "01",
             OtherSigns = "Heredia", IsActive = true, CreatedAtUtc = DateTime.UtcNow
         };
-        db.Customers.Add(customer);
-        await db.SaveChangesAsync();
         var suffix = Guid.NewGuid().ToString("N");
-        var project = new Project { CustomerId = customer.Id, ResponsibleUserId = Owner,
+        var project = new Project { Customer = customer, ResponsibleUserId = Owner,
             Name = "Proyecto " + suffix, NormalizedName = suffix.ToUpperInvariant() };
         db.Set<Project>().Add(project);
         await db.SaveChangesAsync();

@@ -15,6 +15,7 @@ public sealed class SaleQueryTests
     public async Task GetPageAsync_SearchesBySaleNumberCustomerAndQuotation()
     {
         await using var dbContext = CreateDbContext();
+        await using var inMemoryCleanup = new InMemoryTestDatabaseCleanup(dbContext);
         var user = CreateUser();
         dbContext.Users.Add(user);
 
@@ -103,6 +104,7 @@ public sealed class SaleQueryTests
     public async Task GetPageAsync_FiltersByBalanceStatus()
     {
         await using var dbContext = CreateDbContext();
+        await using var inMemoryCleanup = new InMemoryTestDatabaseCleanup(dbContext);
         var user = CreateUser();
         var customer = CreateCustomer(
             "3103333333",
@@ -184,6 +186,7 @@ public sealed class SaleQueryTests
     public async Task GetSummaryAsync_ExcludesDraftAndVoidedAndSeparatesCurrencies()
     {
         await using var dbContext = CreateDbContext();
+        await using var inMemoryCleanup = new InMemoryTestDatabaseCleanup(dbContext);
         var user = CreateUser();
         var customer = CreateCustomer(
             "3104444444",
@@ -272,6 +275,7 @@ public sealed class SaleQueryTests
     public async Task GetPageAsync_PaginatesDeterministically()
     {
         await using var dbContext = CreateDbContext();
+        await using var inMemoryCleanup = new InMemoryTestDatabaseCleanup(dbContext);
         var user = CreateUser();
         var customer = CreateCustomer(
             "3105555555",
@@ -318,6 +322,7 @@ public sealed class SaleQueryTests
     public async Task GetPeriodSummaryAsync_SeparatesIssueAndPaymentDatesAndCurrencies()
     {
         await using var db = CreateDbContext();
+        await using var inMemoryCleanup = new InMemoryTestDatabaseCleanup(db);
         var user = CreateUser();
         var customer = CreateCustomer("3109999999", "Cliente Periodo");
         db.Users.Add(user);
@@ -359,6 +364,7 @@ public sealed class SaleQueryTests
     public async Task GetPeriodSummaryAsync_UsesCostaRicaMonthBoundaries()
     {
         await using var db = CreateDbContext();
+        await using var inMemoryCleanup = new InMemoryTestDatabaseCleanup(db);
         var user = CreateUser();
         var customer = CreateCustomer("3108888888", "Cliente Limite");
         db.Users.Add(user);

@@ -18,6 +18,7 @@ public sealed class InventorySaleConsumptionTests
     public async Task ConsumeSaleStock_WithEnoughStock_ConsumesFifoAndUpdatesStock()
     {
         await using var dbContext = CreateDbContext();
+        await using var databaseCleanup = new InMemoryTestDatabaseCleanup(dbContext);
 
         var product = await SeedProductAsync(
             dbContext,
@@ -64,6 +65,7 @@ public sealed class InventorySaleConsumptionTests
     public async Task ConsumeSaleStock_AboveAvailableStock_StopsAtZero()
     {
         await using var dbContext = CreateDbContext();
+        await using var databaseCleanup = new InMemoryTestDatabaseCleanup(dbContext);
 
         var product = await SeedProductAsync(
             dbContext,
@@ -100,6 +102,7 @@ public sealed class InventorySaleConsumptionTests
     public async Task ConsumeSaleStock_UsesCommercialToPhysicalConversion()
     {
         await using var dbContext = CreateDbContext();
+        await using var databaseCleanup = new InMemoryTestDatabaseCleanup(dbContext);
 
         var product = await SeedProductAsync(
             dbContext,
@@ -132,6 +135,7 @@ public sealed class InventorySaleConsumptionTests
     public async Task ConsumeSaleStock_WhenWarehouseIsEmpty_DoesNotCreateFakeMovement()
     {
         await using var dbContext = CreateDbContext();
+        await using var databaseCleanup = new InMemoryTestDatabaseCleanup(dbContext);
 
         var product = await SeedProductAsync(
             dbContext,

@@ -7,10 +7,10 @@ using Revestik.Shared.Suppliers;
 
 namespace Revestik.Api.Tests.Suppliers;
 
-public sealed class SupplierAuthorizationTests : IAsyncLifetime
+public sealed class SupplierAuthorizationTests(DevelopmentHttpHostFixture fixture)
+    : IClassFixture<DevelopmentHttpHostFixture>, IAsyncLifetime
 {
-    private readonly RevestikWebApplicationFactory factory =
-        new("Development");
+    private RevestikWebApplicationFactory factory => fixture.Factory;
 
     private HttpClient client = null!;
 
@@ -27,10 +27,10 @@ public sealed class SupplierAuthorizationTests : IAsyncLifetime
         return Task.CompletedTask;
     }
 
-    public async Task DisposeAsync()
+    public Task DisposeAsync()
     {
         client.Dispose();
-        await factory.DisposeAsync();
+        return Task.CompletedTask;
     }
 
     [Theory]

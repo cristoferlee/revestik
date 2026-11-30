@@ -14,6 +14,7 @@ public sealed class PurchaseQueryServiceTests
     public async Task GetPageAsync_CalculatesDerivedBalances()
     {
         await using var db = CreateDb();
+        await using var inMemoryCleanup = new InMemoryTestDatabaseCleanup(db);
         var fixture = await SeedAsync(db);
 
         var service = new PurchaseQueryService(db);
@@ -51,6 +52,7 @@ public sealed class PurchaseQueryServiceTests
     public async Task GetPageAsync_FiltersByBalanceStatus()
     {
         await using var db = CreateDb();
+        await using var inMemoryCleanup = new InMemoryTestDatabaseCleanup(db);
         await SeedAsync(db);
 
         var service = new PurchaseQueryService(db);
@@ -73,6 +75,7 @@ public sealed class PurchaseQueryServiceTests
     public async Task GetApSummaryAsync_ExcludesPaidPurchases()
     {
         await using var db = CreateDb();
+        await using var inMemoryCleanup = new InMemoryTestDatabaseCleanup(db);
         await SeedAsync(db);
 
         var service = new PurchaseQueryService(db);
@@ -91,6 +94,7 @@ public sealed class PurchaseQueryServiceTests
     public async Task GetSupplierHistoryAsync_ReturnsOperationalTotals()
     {
         await using var db = CreateDb();
+        await using var inMemoryCleanup = new InMemoryTestDatabaseCleanup(db);
         var fixture = await SeedAsync(db);
 
         var service = new PurchaseQueryService(db);

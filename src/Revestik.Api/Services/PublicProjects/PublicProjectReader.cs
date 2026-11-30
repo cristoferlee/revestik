@@ -29,7 +29,10 @@ public static class PublicProjectReader
     public sealed record Detail(
         int Id, string Slug, string TypeCode, string? Location, string Name,
         string Description, string SeoTitle, string SeoDescription,
-        IReadOnlyList<string> SpaceCodes, IReadOnlyList<Photo> Photos);
+        IReadOnlyList<string> SpaceCodes, IReadOnlyList<Photo> Photos)
+    {
+        public IReadOnlyList<string> AvailableLanguages { get; init; } = [];
+    }
 
     public static IQueryable<PublicProject> VisibleProjects(RevestikDbContext db) =>
         db.Set<PublicProject>().Where(p => p.IsPublished &&
@@ -118,7 +121,15 @@ public static class PublicProjectReader
             translation.Name, translation.Description,
             string.IsNullOrWhiteSpace(translation.SeoTitle) ? $"{translation.Name} | REVESTIK" : translation.SeoTitle,
             string.IsNullOrWhiteSpace(translation.SeoDescription) ? translation.Description : translation.SeoDescription,
-            project.Spaces.Select(s => s.SpaceCode).OrderBy(s => s, StringComparer.Ordinal).ToList(), photos);
+            project.Spaces.Select(s => s.SpaceCode).OrderBy(s => s, StringComparer.Ordinal).ToList(), photos)
+        {
+            AvailableLanguages = new[] { "es", "en", "de" }
+                .Where(languageCode => project.Translations.Any(t =>
+                    t.LanguageCode == languageCode &&
+                    !string.IsNullOrWhiteSpace(t.Name) &&
+                    !string.IsNullOrWhiteSpace(t.Description)))
+                .ToArray()
+        };
     }
 
     private static Preview ToPreview(PublicProject p, string? language)

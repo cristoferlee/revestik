@@ -15,6 +15,19 @@ public static class RevestikRateLimiting
 
     public static IServiceCollection AddRevestikRateLimiting(this IServiceCollection services)
     {
+        // The container owns the global limiter and disposes it with the host.
+        // Broad global budget; specific high-cost operations have tighter named limits.
+        services.AddSingleton<PartitionedRateLimiter<HttpContext>>(serviceProvider =>
+            PartitionedRateLimiter.Create<HttpContext, string>(context =>
+                RateLimitPartition.GetFixedWindowLimiter(
+                    UserOrAddress(context), _ => new FixedWindowRateLimiterOptions
+                    {
+                        PermitLimit = 600,
+                        Window = TimeSpan.FromMinutes(1),
+                        QueueLimit = 0,
+                        AutoReplenishment = true
+                    })));
+
         services.AddRateLimiter(options =>
         {
             options.RejectionStatusCode = StatusCodes.Status429TooManyRequests;
@@ -25,16 +38,6 @@ public static class RevestikRateLimiting
                         Math.Max(1, (int)Math.Ceiling(retryAfter.TotalSeconds)).ToString(System.Globalization.CultureInfo.InvariantCulture);
                 return ValueTask.CompletedTask;
             };
-            // Broad global budget; specific high-cost operations have tighter named limits.
-            options.GlobalLimiter = PartitionedRateLimiter.Create<HttpContext, string>(context =>
-                RateLimitPartition.GetFixedWindowLimiter(
-                    UserOrAddress(context), _ => new FixedWindowRateLimiterOptions
-                    {
-                        PermitLimit = 600,
-                        Window = TimeSpan.FromMinutes(1),
-                        QueueLimit = 0,
-                        AutoReplenishment = true
-                    }));
             options.AddPolicy(Login, context => RateLimitPartition.GetFixedWindowLimiter(
                 Address(context), _ => new FixedWindowRateLimiterOptions
                 {
@@ -85,6 +88,10 @@ public static class RevestikRateLimiting
                     AutoReplenishment = true
                 }));
         });
+        services.AddOptions<RateLimiterOptions>()
+            .Configure<PartitionedRateLimiter<HttpContext>>((options, limiter) =>
+                options.GlobalLimiter = limiter);
+
         return services;
     }
 

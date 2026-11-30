@@ -12,6 +12,7 @@ public sealed class ProductServiceLifecycleTests
     public async Task CreateUpdateDeleteAndReactivate_PreservesStock()
     {
         await using var dbContext = CreateDbContext();
+        await using var inMemoryCleanup = new InMemoryTestDatabaseCleanup(dbContext);
         var catalog = await SeedCatalogAsync(dbContext);
         var service = new ProductService(dbContext);
 
@@ -65,6 +66,7 @@ public sealed class ProductServiceLifecycleTests
     public async Task Create_WithInactiveCategory_ThrowsCatalogException()
     {
         await using var dbContext = CreateDbContext();
+        await using var inMemoryCleanup = new InMemoryTestDatabaseCleanup(dbContext);
         var catalog = await SeedCatalogAsync(dbContext);
         catalog.Category.IsActive = false;
         await dbContext.SaveChangesAsync();
@@ -81,6 +83,7 @@ public sealed class ProductServiceLifecycleTests
     public async Task Update_CanRetainItsExistingInactiveCatalogValues()
     {
         await using var dbContext = CreateDbContext();
+        await using var inMemoryCleanup = new InMemoryTestDatabaseCleanup(dbContext);
         var catalog = await SeedCatalogAsync(dbContext);
         var service = new ProductService(dbContext);
 
@@ -109,6 +112,7 @@ public sealed class ProductServiceLifecycleTests
     public async Task GetPage_WithFilters_ReturnsOnlyMatchingProduct()
     {
         await using var dbContext = CreateDbContext();
+        await using var inMemoryCleanup = new InMemoryTestDatabaseCleanup(dbContext);
         var catalog = await SeedCatalogAsync(dbContext);
 
         dbContext.Products.AddRange(

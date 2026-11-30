@@ -58,6 +58,7 @@ public sealed class ProjectDetailDto
     public string SeoDescription { get; set; } = "";
     public List<string> SpaceCodes { get; set; } = [];
     public List<ProjectPhotoDto> Photos { get; set; } = [];
+    public List<string> AvailableLanguages { get; set; } = [];
 }
 
 public sealed class ProjectPhotoDto

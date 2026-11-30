@@ -17,6 +17,7 @@ public sealed class InventorySaleReversalTests
     public async Task ReverseSaleStock_RestoresStockAndCreatesLinkedReversal()
     {
         await using var db = CreateDb();
+        await using var databaseCleanup = new InMemoryTestDatabaseCleanup(db);
         var product = await SeedInitializedProductAsync(
             db,
             quantity: 100m,
@@ -96,6 +97,7 @@ public sealed class InventorySaleReversalTests
     public async Task ReverseSaleStock_WhenSaleExceedsAvailableStock_RestoresOnlyPhysicalConsumption()
     {
         await using var db = CreateDb();
+        await using var databaseCleanup = new InMemoryTestDatabaseCleanup(db);
         var product = await SeedInitializedProductAsync(
             db,
             quantity: 100m,
@@ -139,6 +141,7 @@ public sealed class InventorySaleReversalTests
     public async Task ReverseSaleStock_WhenWarehouseWasEmpty_DoesNothing()
     {
         await using var db = CreateDb();
+        await using var databaseCleanup = new InMemoryTestDatabaseCleanup(db);
         var product = await SeedInitializedProductAsync(
             db,
             quantity: 0m,
@@ -178,6 +181,7 @@ public sealed class InventorySaleReversalTests
     public async Task ReverseSaleStock_RestoresExactOriginalFifoLayers()
     {
         await using var db = CreateDb();
+        await using var databaseCleanup = new InMemoryTestDatabaseCleanup(db);
         var product = await SeedInitializedProductAsync(
             db,
             quantity: 30m,
@@ -288,6 +292,7 @@ public sealed class InventorySaleReversalTests
     public async Task ReverseSaleStock_WhenCalledTwice_IsIdempotent()
     {
         await using var db = CreateDb();
+        await using var databaseCleanup = new InMemoryTestDatabaseCleanup(db);
         var product = await SeedInitializedProductAsync(
             db,
             quantity: 100m,
@@ -329,6 +334,7 @@ public sealed class InventorySaleReversalTests
     public async Task ReverseSaleStock_WhenRestorationWouldExceedOriginalLayer_ThrowsWithoutRestoring()
     {
         await using var db = CreateDb();
+        await using var databaseCleanup = new InMemoryTestDatabaseCleanup(db);
         var product = await SeedInitializedProductAsync(
             db,
             quantity: 100m,
@@ -372,6 +378,7 @@ public sealed class InventorySaleReversalTests
     public async Task ReverseSaleStock_WithMultipleProducts_RestoresEachProduct()
     {
         await using var db = CreateDb();
+        await using var databaseCleanup = new InMemoryTestDatabaseCleanup(db);
 
         var firstProduct = await SeedInitializedProductAsync(
             db,
@@ -427,6 +434,7 @@ public sealed class InventorySaleReversalTests
     public async Task ReverseSaleStock_WhenOnlySomeMovementsWereAlreadyReversed_Throws()
     {
         await using var db = CreateDb();
+        await using var databaseCleanup = new InMemoryTestDatabaseCleanup(db);
 
         var firstProduct = await SeedInitializedProductAsync(
             db,

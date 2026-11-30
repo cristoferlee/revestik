@@ -12,6 +12,7 @@ public sealed class ProductUnitQuantityRuleTests
     public async Task CreateAsync_WholeInventoryUnit_ForcesWholeProductQuantity()
     {
         await using var dbContext = CreateDbContext();
+        await using var inMemoryCleanup = new InMemoryTestDatabaseCleanup(dbContext);
 
         var category = new ProductCategory
         {
@@ -57,6 +58,7 @@ public sealed class ProductUnitQuantityRuleTests
     public async Task CreateAsync_FractionalUnit_DoesNotForceWholeProductQuantity()
     {
         await using var dbContext = CreateDbContext();
+        await using var inMemoryCleanup = new InMemoryTestDatabaseCleanup(dbContext);
 
         var category = new ProductCategory
         {

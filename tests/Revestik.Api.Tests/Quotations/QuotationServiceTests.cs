@@ -17,6 +17,7 @@ public sealed class QuotationServiceTests
     public async Task GetByIdAsync_WhenQuotationDoesNotExist_ReturnsNull()
     {
         await using var dbContext = CreateDbContext();
+        await using var inMemoryCleanup = new InMemoryTestDatabaseCleanup(dbContext);
         var service = CreateService(dbContext);
 
         var result = await service.GetByIdAsync(
@@ -30,6 +31,7 @@ public sealed class QuotationServiceTests
     public async Task GetByIdAsync_WhenQuotationExists_MapsQuotation()
     {
         await using var dbContext = CreateDbContext();
+        await using var inMemoryCleanup = new InMemoryTestDatabaseCleanup(dbContext);
 
         var customer = CreateCustomer();
         var user = CreateUser();
@@ -80,6 +82,7 @@ public sealed class QuotationServiceTests
     public async Task GetByIdAsync_WithLines_CalculatesLineAndQuotationTotals()
     {
         await using var dbContext = CreateDbContext();
+        await using var inMemoryCleanup = new InMemoryTestDatabaseCleanup(dbContext);
 
         var customer = CreateCustomer();
         var user = CreateUser();
@@ -140,6 +143,7 @@ public sealed class QuotationServiceTests
     public async Task GetByIdAsync_WithDiscountAndCharge_CalculatesTotals()
     {
         await using var dbContext = CreateDbContext();
+        await using var inMemoryCleanup = new InMemoryTestDatabaseCleanup(dbContext);
 
         var customer = CreateCustomer();
         var user = CreateUser();
@@ -219,6 +223,7 @@ public sealed class QuotationServiceTests
     public async Task CreateAsync_WhenCustomerDoesNotExist_Throws()
     {
         await using var dbContext = CreateDbContext();
+        await using var inMemoryCleanup = new InMemoryTestDatabaseCleanup(dbContext);
 
         var user = CreateUser();
 
@@ -248,6 +253,7 @@ public sealed class QuotationServiceTests
     public async Task CreateAsync_WhenCustomerIsInactive_Throws()
     {
         await using var dbContext = CreateDbContext();
+        await using var inMemoryCleanup = new InMemoryTestDatabaseCleanup(dbContext);
 
         var customer = CreateCustomer();
         customer.IsActive = false;
@@ -276,6 +282,7 @@ public sealed class QuotationServiceTests
     public async Task CreateAsync_WhenCreatorDoesNotExist_Throws()
     {
         await using var dbContext = CreateDbContext();
+        await using var inMemoryCleanup = new InMemoryTestDatabaseCleanup(dbContext);
 
         var customer = CreateCustomer();
 
@@ -305,6 +312,7 @@ public sealed class QuotationServiceTests
     public async Task CreateAsync_WhenCreatorIsInactive_Throws()
     {
         await using var dbContext = CreateDbContext();
+        await using var inMemoryCleanup = new InMemoryTestDatabaseCleanup(dbContext);
 
         var customer = CreateCustomer();
         var user = CreateUser();
@@ -332,6 +340,7 @@ public sealed class QuotationServiceTests
     public async Task CreateAsync_WithActiveCustomerAndCreator_PersistsDraft()
     {
         await using var dbContext = CreateDbContext();
+        await using var inMemoryCleanup = new InMemoryTestDatabaseCleanup(dbContext);
 
         var customer = CreateCustomer();
         var user = CreateUser();
@@ -395,6 +404,7 @@ public sealed class QuotationServiceTests
     public async Task CreateAsync_PersistsLines()
     {
         await using var dbContext = CreateDbContext();
+        await using var inMemoryCleanup = new InMemoryTestDatabaseCleanup(dbContext);
 
         var customer = CreateCustomer();
         var user = CreateUser();
@@ -451,6 +461,7 @@ public sealed class QuotationServiceTests
     public async Task CreateAsync_WithEmptyCabys_PersistsNullCabys()
     {
         await using var dbContext = CreateDbContext();
+        await using var inMemoryCleanup = new InMemoryTestDatabaseCleanup(dbContext);
 
         var customer = CreateCustomer();
         var user = CreateUser();
@@ -489,6 +500,7 @@ public sealed class QuotationServiceTests
     public async Task CreateAsync_PersistsCharges()
     {
         await using var dbContext = CreateDbContext();
+        await using var inMemoryCleanup = new InMemoryTestDatabaseCleanup(dbContext);
 
         var customer = CreateCustomer();
         var user = CreateUser();
@@ -533,6 +545,7 @@ public sealed class QuotationServiceTests
     public async Task CreateAsync_TrimsText()
     {
         await using var dbContext = CreateDbContext();
+        await using var inMemoryCleanup = new InMemoryTestDatabaseCleanup(dbContext);
 
         var customer = CreateCustomer();
         var user = CreateUser();
@@ -608,6 +621,7 @@ public sealed class QuotationServiceTests
     public async Task CreateAsync_ReturnsCalculatedTotals()
     {
         await using var dbContext = CreateDbContext();
+        await using var inMemoryCleanup = new InMemoryTestDatabaseCleanup(dbContext);
 
         var customer = CreateCustomer();
         var user = CreateUser();
@@ -669,6 +683,7 @@ public sealed class QuotationServiceTests
     public async Task CreateAsync_PreservesValidityDateAndObservations()
     {
         await using var dbContext = CreateDbContext();
+        await using var inMemoryCleanup = new InMemoryTestDatabaseCleanup(dbContext);
 
         var customer = CreateCustomer();
         var user = CreateUser();
@@ -711,6 +726,7 @@ public sealed class QuotationServiceTests
     public async Task IssueAsync_WhenQuotationDoesNotExist_ReturnsNull()
     {
         await using var dbContext = CreateDbContext();
+        await using var inMemoryCleanup = new InMemoryTestDatabaseCleanup(dbContext);
 
         var customer = CreateCustomer();
         dbContext.Customers.Add(customer);
@@ -731,6 +747,7 @@ public sealed class QuotationServiceTests
     public async Task IssueAsync_WhenCustomerDoesNotExist_Throws()
     {
         await using var dbContext = CreateDbContext();
+        await using var inMemoryCleanup = new InMemoryTestDatabaseCleanup(dbContext);
 
         var customer = CreateCustomer();
         var user = CreateUser();
@@ -764,6 +781,7 @@ public sealed class QuotationServiceTests
     public async Task IssueAsync_WhenQuotationExists_TransitionsDraftToIssued()
     {
         await using var dbContext = CreateDbContext();
+        await using var inMemoryCleanup = new InMemoryTestDatabaseCleanup(dbContext);
 
         var customer = CreateCustomer();
         var user = CreateUser();
@@ -830,6 +848,7 @@ public sealed class QuotationServiceTests
     public async Task IssueAsync_UpdatesQuotationContentBeforeIssuing()
     {
         await using var dbContext = CreateDbContext();
+        await using var inMemoryCleanup = new InMemoryTestDatabaseCleanup(dbContext);
 
         var customer = CreateCustomer();
         var user = CreateUser();

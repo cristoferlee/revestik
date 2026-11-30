@@ -12,6 +12,7 @@ public sealed class ProductServicePaginationTests
     public async Task GetPageAsync_ExcludesDeletedProductsButIncludesZeroStock()
     {
         await using var dbContext = CreateDbContext();
+        await using var inMemoryCleanup = new InMemoryTestDatabaseCleanup(dbContext);
 
         dbContext.Products.AddRange(
             CreateProduct(
@@ -68,6 +69,7 @@ public sealed class ProductServicePaginationTests
         string expectedDescription)
     {
         await using var dbContext = CreateDbContext();
+        await using var inMemoryCleanup = new InMemoryTestDatabaseCleanup(dbContext);
 
         dbContext.Products.AddRange(
             CreateProduct(
@@ -106,6 +108,7 @@ public sealed class ProductServicePaginationTests
     public async Task GetPageAsync_WithSecondPage_ReturnsExpectedItemsAndMetadata()
     {
         await using var dbContext = CreateDbContext();
+        await using var inMemoryCleanup = new InMemoryTestDatabaseCleanup(dbContext);
 
         dbContext.Products.AddRange(
             CreateProduct(
@@ -156,6 +159,7 @@ public sealed class ProductServicePaginationTests
     public async Task GetPageAsync_WithPageBeyondResults_ReturnsEmptyPage()
     {
         await using var dbContext = CreateDbContext();
+        await using var inMemoryCleanup = new InMemoryTestDatabaseCleanup(dbContext);
 
         dbContext.Products.AddRange(
             CreateProduct(

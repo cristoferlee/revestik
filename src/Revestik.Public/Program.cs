@@ -12,6 +12,7 @@ internal static class PublicSiteEntryPoint
         builder.Services.AddRevestikPublicSite(builder.Configuration, builder.Environment);
 
         var app = builder.Build();
+        app.UseRevestikPrelaunchNoIndex();
         if (!app.Environment.IsDevelopment())
         {
             app.UseExceptionHandler("/error", createScopeForErrors: true);

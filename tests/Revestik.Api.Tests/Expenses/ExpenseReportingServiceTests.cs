@@ -13,6 +13,7 @@ public sealed class ExpenseReportingServiceTests
     public async Task ConsolidatedSummary_AddsManualXmlExpenseAndAcceptedVoucher()
     {
         await using var db = CreateDb();
+        await using var inMemoryCleanup = new InMemoryTestDatabaseCleanup(db);
 
         db.Expenses.Add(new Expense
         {
@@ -70,6 +71,7 @@ public sealed class ExpenseReportingServiceTests
     public async Task ConsolidatedSummary_KeepsCurrenciesSeparate()
     {
         await using var db = CreateDb();
+        await using var inMemoryCleanup = new InMemoryTestDatabaseCleanup(db);
 
         db.BankVouchers.AddRange(
             CreateVoucher(BankVoucherStatus.Accepted, 25m, "USD"),
@@ -93,6 +95,7 @@ public sealed class ExpenseReportingServiceTests
     public async Task ConsolidatedSummary_MatchedVoucherIsNotAddedToAcceptedExpenses()
     {
         await using var db = CreateDb();
+        await using var inMemoryCleanup = new InMemoryTestDatabaseCleanup(db);
         db.BankVouchers.AddRange(
             CreateVoucher(BankVoucherStatus.Accepted, 125m, "CRC"),
             CreateVoucher(BankVoucherStatus.Matched, 125m, "CRC"),

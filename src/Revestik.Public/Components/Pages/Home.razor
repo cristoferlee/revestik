@@ -9,13 +9,19 @@
     var lang = Locale.FromUri(Navigation.Uri);
     var t = Locale.Get(lang);
     var seo = PublicSeo.Get(lang, 0);
+    var metadata = PublicSeoMetadata.Editorial(lang, 0);
     var slides = GetSlides(lang);
     var firstSlide = HomeSlides.FirstOrDefault(x => x.Slot == 1);
 }
-<PageTitle>@seo.Title</PageTitle>
+<PageTitle>@metadata.Title</PageTitle>
 <HeadContent>
-    <meta name="description" content="@seo.Description" />
-    <meta name="robots" content="noindex,follow" />
+    <meta name="description" content="@metadata.Description" />
+    <PublicSeoLinks Verified="true"
+                    EmitCanonical="false"
+                    Title="@metadata.Title"
+                    Description="@metadata.Description"
+                    ImagePath="@(firstSlide?.HasImage == true ? "/media/home-hero/1" : null)"
+                    AvailableLanguages="@(new[] { "es", "en", "de" })" />
 </HeadContent>
 <main id="main">
     <section class="home-hero" aria-labelledby="home-title" data-hero-gallery aria-label="@GetGalleryLabel(lang)">
@@ -117,7 +123,7 @@
                                              data-featured-src="@(i > 0 ? source : null)"
                                              hidden="@(i != 0)"
                                              aria-hidden="@(i == 0 ? "false" : "true")"
-                                             alt="@(product.ImageAlt(photo, lang) ?? name)"
+                                             alt="@(PublicImageText.ForProduct(product, photo, lang))"
                                              loading="lazy" decoding="async" width="680" height="510" />
                                     }
                                 </div>

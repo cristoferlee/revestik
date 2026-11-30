@@ -15,6 +15,7 @@ public sealed class ElectronicTicketImportTests
     public async Task TicketWithoutReceiver_IsStoredUnclassifiedAndWithoutExpense()
     {
         await using var db = CreateDb();
+        await using var inMemoryCleanup = new InMemoryTestDatabaseCleanup(db);
         await SeedUserAsync(db);
         var original = Encoding.UTF8.GetBytes(TicketXml);
         var service = CreateService(db);
@@ -41,6 +42,7 @@ public sealed class ElectronicTicketImportTests
     public async Task TicketDuplicateClave_IsRejected()
     {
         await using var db = CreateDb();
+        await using var inMemoryCleanup = new InMemoryTestDatabaseCleanup(db);
         await SeedUserAsync(db);
         var service = CreateService(db);
         var data = Encoding.UTF8.GetBytes(TicketXml);
@@ -54,6 +56,7 @@ public sealed class ElectronicTicketImportTests
     public async Task TicketExplicitlyAddressedToAnotherReceiver_IsRejected()
     {
         await using var db = CreateDb();
+        await using var inMemoryCleanup = new InMemoryTestDatabaseCleanup(db);
         await SeedUserAsync(db);
         var xml = TicketXml.Replace("</Emisor>",
             "</Emisor><Receptor><Nombre>Otra empresa</Nombre><Identificacion><Tipo>02</Tipo><Numero>3101999999</Numero></Identificacion></Receptor>",

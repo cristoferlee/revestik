@@ -12,6 +12,7 @@ public sealed class FiscalAnalyticsServiceTests
     public async Task GetAsync_GroupsByTypeAndCurrency_WithoutTreatingNotesAsOrdinaryPurchases()
     {
         await using var db = CreateDb();
+        await using var inMemoryCleanup = new InMemoryTestDatabaseCleanup(db);
         db.ElectronicDocuments.AddRange(
             Document("01", ElectronicDocumentType.Invoice, "CRC", 100, 1),
             Document("02", ElectronicDocumentType.CreditNote, "CRC", 30, null),
@@ -33,6 +34,7 @@ public sealed class FiscalAnalyticsServiceTests
     public async Task GetAsync_ExcludesDocumentsOutsideRange()
     {
         await using var db = CreateDb();
+        await using var inMemoryCleanup = new InMemoryTestDatabaseCleanup(db);
         var document = Document("04", ElectronicDocumentType.Invoice, "CRC", 50, null);
         document.FechaEmision = new DateTimeOffset(2026, 9, 1, 10, 0, 0, TimeSpan.FromHours(-6));
         db.ElectronicDocuments.Add(document);
@@ -46,6 +48,7 @@ public sealed class FiscalAnalyticsServiceTests
     public async Task GetAsync_RejectsInvalidRange()
     {
         await using var db = CreateDb();
+        await using var inMemoryCleanup = new InMemoryTestDatabaseCleanup(db);
         await Assert.ThrowsAsync<ArgumentException>(() => new FiscalAnalyticsService(db).GetAsync(
             new DateOnly(2026, 10, 31), new DateOnly(2026, 10, 1)));
     }

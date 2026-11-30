@@ -18,6 +18,7 @@ public sealed class SaleLifecycleTests
     public async Task CreateFromQuotationAsync_CopiesIssuedQuotationIntoDraftSale()
     {
         await using var dbContext = CreateDbContext();
+        await using var inMemoryCleanup = new InMemoryTestDatabaseCleanup(dbContext);
 
         var customer = CreateCustomer();
         var user = CreateUser();
@@ -69,6 +70,7 @@ public sealed class SaleLifecycleTests
     public async Task CreateFromQuotationAsync_WhenQuotationIsDraft_Throws()
     {
         await using var dbContext = CreateDbContext();
+        await using var inMemoryCleanup = new InMemoryTestDatabaseCleanup(dbContext);
 
         var customer = CreateCustomer();
         var user = CreateUser();
@@ -99,6 +101,7 @@ public sealed class SaleLifecycleTests
     public async Task CreateFromQuotationAsync_WhenAlreadyConverted_Throws()
     {
         await using var dbContext = CreateDbContext();
+        await using var inMemoryCleanup = new InMemoryTestDatabaseCleanup(dbContext);
 
         var customer = CreateCustomer();
         var user = CreateUser();
@@ -137,6 +140,7 @@ public sealed class SaleLifecycleTests
     public async Task VoidAsync_WhenIssuedAndUnpaid_VoidsSale()
     {
         await using var dbContext = CreateDbContext();
+        await using var inMemoryCleanup = new InMemoryTestDatabaseCleanup(dbContext);
 
         var customer = CreateCustomer();
         var user = CreateUser();
@@ -182,6 +186,7 @@ public sealed class SaleLifecycleTests
     public async Task VoidAsync_WhenSaleHasActivePayment_Throws()
     {
         await using var dbContext = CreateDbContext();
+        await using var inMemoryCleanup = new InMemoryTestDatabaseCleanup(dbContext);
 
         var customer = CreateCustomer();
         var user = CreateUser();
@@ -223,6 +228,7 @@ public sealed class SaleLifecycleTests
     public async Task CreateReplacementAsync_VoidsOriginalAndCreatesLinkedDraft()
     {
         await using var dbContext = CreateDbContext();
+        await using var inMemoryCleanup = new InMemoryTestDatabaseCleanup(dbContext);
 
         var customer = CreateCustomer();
         var user = CreateUser();
@@ -290,6 +296,7 @@ public sealed class SaleLifecycleTests
     public async Task CreateReplacementAsync_WhenReplacementAlreadyExists_Throws()
     {
         await using var dbContext = CreateDbContext();
+        await using var inMemoryCleanup = new InMemoryTestDatabaseCleanup(dbContext);
 
         var customer = CreateCustomer();
         var user = CreateUser();

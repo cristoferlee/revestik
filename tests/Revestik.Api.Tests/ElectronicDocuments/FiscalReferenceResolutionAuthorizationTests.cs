@@ -7,9 +7,10 @@ using Revestik.Shared.ElectronicDocuments;
 
 namespace Revestik.Api.Tests.ElectronicDocuments;
 
-public sealed class FiscalReferenceResolutionAuthorizationTests : IAsyncLifetime
+public sealed class FiscalReferenceResolutionAuthorizationTests(DevelopmentHttpHostFixture fixture)
+    : IClassFixture<DevelopmentHttpHostFixture>, IAsyncLifetime
 {
-    private readonly RevestikWebApplicationFactory factory = new("Development");
+    private RevestikWebApplicationFactory factory => fixture.Factory;
     private HttpClient client = null!;
 
     public Task InitializeAsync()
@@ -23,10 +24,10 @@ public sealed class FiscalReferenceResolutionAuthorizationTests : IAsyncLifetime
         return Task.CompletedTask;
     }
 
-    public async Task DisposeAsync()
+    public Task DisposeAsync()
     {
         client.Dispose();
-        await factory.DisposeAsync();
+        return Task.CompletedTask;
     }
 
     private const string History = "/api/purchases/received-documents/fiscal/references/99999/resolution-history";

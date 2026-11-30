@@ -13,6 +13,7 @@ public sealed class BankVoucherBatchRegressionTests
     public async Task GetAsync_RequeuesOnlyVoucherWithCompatibleMerchantAndAmount()
     {
         await using var db = CreateDb();
+        await using var inMemoryCleanup = new InMemoryTestDatabaseCleanup(db);
         var matching = CreateVoucher("IKAMI HOME", 7243.47m, "CRC");
         var differentMerchant = CreateVoucher("DIFFERENT STORE", 7243.47m, "CRC");
         var differentAmount = CreateVoucher("IKAMI HOME", 8000m, "CRC");
@@ -44,6 +45,7 @@ public sealed class BankVoucherBatchRegressionTests
     public async Task GetAsync_MultipleBatchesPreserveAcceptedPagination()
     {
         await using var db = CreateDb();
+        await using var inMemoryCleanup = new InMemoryTestDatabaseCleanup(db);
         for (var index = 0; index < 31; index++)
         {
             var voucher = CreateVoucher("IKAMI HOME", 7243.47m, "CRC");

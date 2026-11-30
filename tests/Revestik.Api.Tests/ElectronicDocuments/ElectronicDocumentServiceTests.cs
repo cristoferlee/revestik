@@ -15,6 +15,7 @@ public sealed class ElectronicDocumentServiceTests
     public async Task ClassifyAsync_CreatesIssuerRuleAndProcessesDocument()
     {
         await using var dbContext = CreateDbContext();
+        await using var inMemoryCleanup = new InMemoryTestDatabaseCleanup(dbContext);
         var category = await SeedAsync(dbContext);
         var service = new ElectronicDocumentService(dbContext);
 
@@ -45,6 +46,7 @@ public sealed class ElectronicDocumentServiceTests
     public async Task ClassifyAsync_ReclassificationUpdatesExistingIssuerRule()
     {
         await using var dbContext = CreateDbContext();
+        await using var inMemoryCleanup = new InMemoryTestDatabaseCleanup(dbContext);
         var firstCategory = await SeedAsync(dbContext);
         var secondCategory = new ElectronicDocumentCategory
         {
@@ -93,6 +95,7 @@ public sealed class ElectronicDocumentServiceTests
     public async Task ClassifyAsync_WithLineOverrides_PersistsOverridesAndLearnsExactCabys()
     {
         await using var dbContext = CreateDbContext();
+        await using var inMemoryCleanup = new InMemoryTestDatabaseCleanup(dbContext);
         var inventory = await SeedAsync(dbContext);
         var expense = new ElectronicDocumentCategory
         {
@@ -153,6 +156,7 @@ public sealed class ElectronicDocumentServiceTests
     public async Task GetSummaryAsync_WhenDocumentIsSplit_UsesLineTotalsByAccountingNature()
     {
         await using var dbContext = CreateDbContext();
+        await using var inMemoryCleanup = new InMemoryTestDatabaseCleanup(dbContext);
         var inventory = await SeedAsync(dbContext);
         var expense = new ElectronicDocumentCategory
         {
@@ -204,6 +208,7 @@ public sealed class ElectronicDocumentServiceTests
     public async Task GetSummaryAsync_OnlyReceivedOrdinaryDocumentsContributeToEconomicTotals()
     {
         await using var db = CreateDbContext();
+        await using var inMemoryCleanup = new InMemoryTestDatabaseCleanup(db);
         var category = await SeedAsync(db);
         var original = await db.ElectronicDocuments.SingleAsync(x => x.Id == 1);
         original.Direction = ElectronicDocumentDirection.Received;
@@ -245,6 +250,7 @@ public sealed class ElectronicDocumentServiceTests
     public async Task GetCategoriesAsync_EnsuresAccountingDefaultsAndDestinations()
     {
         await using var dbContext = CreateDbContext();
+        await using var inMemoryCleanup = new InMemoryTestDatabaseCleanup(dbContext);
         await SeedAsync(dbContext);
         var service = new ElectronicDocumentService(dbContext);
 
@@ -271,6 +277,7 @@ public sealed class ElectronicDocumentServiceTests
     public async Task GetPageAsync_FiltersByProcessingStatus()
     {
         await using var dbContext = CreateDbContext();
+        await using var inMemoryCleanup = new InMemoryTestDatabaseCleanup(dbContext);
         await SeedAsync(dbContext);
 
         dbContext.ElectronicDocuments.Add(

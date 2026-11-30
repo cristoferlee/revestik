@@ -12,6 +12,7 @@ public sealed class CustomerServiceLifecycleTests
     public async Task DeactivateAsync_WithActiveCustomer_SetsIsActiveToFalse()
     {
         await using var dbContext = CreateDbContext();
+        await using var databaseCleanup = new InMemoryTestDatabaseCleanup(dbContext);
         var customer = CreateCustomer(isActive: true);
         dbContext.Customers.Add(customer);
         await dbContext.SaveChangesAsync();
@@ -36,6 +37,7 @@ public sealed class CustomerServiceLifecycleTests
     public async Task UpdateAsync_WithInactiveCustomerAndActiveRequest_SetsIsActiveToTrue()
     {
         await using var dbContext = CreateDbContext();
+        await using var databaseCleanup = new InMemoryTestDatabaseCleanup(dbContext);
         var customer = CreateCustomer(isActive: false);
         dbContext.Customers.Add(customer);
         await dbContext.SaveChangesAsync();
@@ -71,6 +73,7 @@ public sealed class CustomerServiceLifecycleTests
     public async Task DeactivateAsync_WithMissingCustomer_ReturnsFalse()
     {
         await using var dbContext = CreateDbContext();
+        await using var databaseCleanup = new InMemoryTestDatabaseCleanup(dbContext);
         var service = new CustomerService(dbContext);
 
         var result = await service.DeactivateAsync(

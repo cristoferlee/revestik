@@ -12,6 +12,7 @@ public sealed class ElectronicDocumentPeriodSummaryServiceTests
     public async Task GetSummaryAsync_FiltersCountsAndTotalsByFechaEmision()
     {
         await using var dbContext = CreateDbContext();
+        await using var inMemoryCleanup = new InMemoryTestDatabaseCleanup(dbContext);
 
         var category = new ElectronicDocumentCategory
         {
@@ -82,6 +83,7 @@ public sealed class ElectronicDocumentPeriodSummaryServiceTests
     public async Task GetSummaryAsync_WhenPeriodHasNoDocuments_ReturnsZeroCountsAndEmptyTotals()
     {
         await using var dbContext = CreateDbContext();
+        await using var inMemoryCleanup = new InMemoryTestDatabaseCleanup(dbContext);
         var service = new ElectronicDocumentPeriodSummaryService(dbContext);
 
         var result = await service.GetSummaryAsync(
@@ -104,6 +106,7 @@ public sealed class ElectronicDocumentPeriodSummaryServiceTests
     public async Task GetSummaryAsync_UsesXmlCalendarDateAcrossOffsetsForCountsAndTotals()
     {
         await using var db = CreateDbContext();
+        await using var inMemoryCleanup = new InMemoryTestDatabaseCleanup(db);
         var category = new ElectronicDocumentCategory
         {
             Name = "Inventario", AccountingNature = AccountingNature.Inventory,
@@ -139,6 +142,7 @@ public sealed class ElectronicDocumentPeriodSummaryServiceTests
     public async Task GetSummaryAsync_ExcludesNotesAndIssuedDocumentsFromEconomicTotalsButCountsThem()
     {
         await using var db = CreateDbContext();
+        await using var inMemoryCleanup = new InMemoryTestDatabaseCleanup(db);
         var category = new ElectronicDocumentCategory
         {
             Name = "Inventario", AccountingNature = AccountingNature.Inventory,

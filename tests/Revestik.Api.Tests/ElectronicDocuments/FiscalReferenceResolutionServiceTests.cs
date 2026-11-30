@@ -20,6 +20,7 @@ public sealed class FiscalReferenceResolutionServiceTests
     public async Task DateOnlyException_RecordsHistory_WithoutLinkOrApproval()
     {
         await using var db = CreateDb();
+        await using var inMemoryCleanup = new InMemoryTestDatabaseCleanup(db);
         var (note, _, reference) = Seed(db);
         var total = note.TotalDocument;
         var xml = note.OriginalXml.ToArray();
@@ -39,6 +40,7 @@ public sealed class FiscalReferenceResolutionServiceTests
     public async Task DuplicateAuthorization_IsBlocked()
     {
         await using var db = CreateDb();
+        await using var inMemoryCleanup = new InMemoryTestDatabaseCleanup(db);
         var (_, _, reference) = Seed(db);
         var service = new FiscalReferenceResolutionService(db);
         await service.AuthorizeDateExceptionAsync(reference.Id, Request, UserId, default);
@@ -51,6 +53,7 @@ public sealed class FiscalReferenceResolutionServiceTests
     public async Task WrongIssuer_IsBlocked()
     {
         await using var db = CreateDb();
+        await using var inMemoryCleanup = new InMemoryTestDatabaseCleanup(db);
         var (_, original, reference) = Seed(db);
         original.IssuerIdentification = "9999999999";
         await db.SaveChangesAsync();
@@ -61,6 +64,7 @@ public sealed class FiscalReferenceResolutionServiceTests
     public async Task WrongCurrency_IsBlocked()
     {
         await using var db = CreateDb();
+        await using var inMemoryCleanup = new InMemoryTestDatabaseCleanup(db);
         var (_, original, reference) = Seed(db);
         original.CurrencyCode = "USD";
         await db.SaveChangesAsync();
@@ -71,6 +75,7 @@ public sealed class FiscalReferenceResolutionServiceTests
     public async Task InactiveUser_IsBlocked()
     {
         await using var db = CreateDb();
+        await using var inMemoryCleanup = new InMemoryTestDatabaseCleanup(db);
         var (_, _, reference) = Seed(db);
         (await db.Users.FindAsync(UserId))!.IsActive = false;
         await db.SaveChangesAsync();
@@ -85,6 +90,7 @@ public sealed class FiscalReferenceResolutionServiceTests
     public async Task InvalidJustification_IsBlocked(string justification)
     {
         await using var db = CreateDb();
+        await using var inMemoryCleanup = new InMemoryTestDatabaseCleanup(db);
         var (_, _, reference) = Seed(db);
         await Assert.ThrowsAsync<ArgumentException>(() =>
             new FiscalReferenceResolutionService(db).AuthorizeDateExceptionAsync(
@@ -96,6 +102,7 @@ public sealed class FiscalReferenceResolutionServiceTests
     public async Task ApprovedNote_IsBlocked()
     {
         await using var db = CreateDb();
+        await using var inMemoryCleanup = new InMemoryTestDatabaseCleanup(db);
         var (note, _, reference) = Seed(db);
         note.AdjustmentStatus = ElectronicDocumentAdjustmentStatus.Approved;
         await db.SaveChangesAsync();
@@ -106,6 +113,7 @@ public sealed class FiscalReferenceResolutionServiceTests
     public async Task DocumentWithoutOriginalXml_IsBlocked()
     {
         await using var db = CreateDb();
+        await using var inMemoryCleanup = new InMemoryTestDatabaseCleanup(db);
         var (note, _, reference) = Seed(db);
         note.OriginalXml = [];
         await db.SaveChangesAsync();
@@ -116,6 +124,7 @@ public sealed class FiscalReferenceResolutionServiceTests
     public async Task DateCompatibility_HasStableMachineReadableCode()
     {
         await using var db = CreateDb();
+        await using var inMemoryCleanup = new InMemoryTestDatabaseCleanup(db);
         var (note, original, reference) = Seed(db);
         var finding = Assert.Single(ElectronicDocumentReferenceCompatibilityEvaluator.EvaluateDetailed(note, reference, original));
         Assert.Equal(ElectronicDocumentReferenceCompatibilityEvaluator.CompatibilityIssue.IssueDate, finding.Code);

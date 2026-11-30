@@ -14,6 +14,7 @@ public sealed class FiscalOrdinarySummaryRegressionTests
     public async Task PeriodSummary_CountsAllFiscalEvidence_ButExcludesAdjustmentsAndPaymentReceiptsFromTotals()
     {
         await using var db = CreateDb();
+        await using var inMemoryCleanup = new InMemoryTestDatabaseCleanup(db);
         AddDocuments(db);
         await db.SaveChangesAsync();
 
@@ -31,6 +32,7 @@ public sealed class FiscalOrdinarySummaryRegressionTests
     public async Task ExpenseSummary_ExcludesAdjustmentsIssuedDocumentsAndPaymentReceipts()
     {
         await using var db = CreateDb();
+        await using var inMemoryCleanup = new InMemoryTestDatabaseCleanup(db);
         AddDocuments(db);
         await db.SaveChangesAsync();
 

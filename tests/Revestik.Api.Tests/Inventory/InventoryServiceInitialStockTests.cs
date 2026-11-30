@@ -15,6 +15,7 @@ public sealed class InventoryServiceInitialStockTests
     public async Task RegisterInitialStock_WithPositiveQuantity_UpdatesStockAndCreatesMovement()
     {
         await using var dbContext = CreateDbContext();
+        await using var databaseCleanup = new InMemoryTestDatabaseCleanup(dbContext);
         var product = await SeedAsync(dbContext);
         var service = new InventoryService(dbContext);
 
@@ -50,6 +51,7 @@ public sealed class InventoryServiceInitialStockTests
     public async Task RegisterInitialStock_WithZeroQuantity_CreatesZeroMovement()
     {
         await using var dbContext = CreateDbContext();
+        await using var databaseCleanup = new InMemoryTestDatabaseCleanup(dbContext);
         var product = await SeedAsync(dbContext);
         var service = new InventoryService(dbContext);
 
@@ -69,6 +71,7 @@ public sealed class InventoryServiceInitialStockTests
     public async Task RegisterInitialStock_Twice_ThrowsConflict()
     {
         await using var dbContext = CreateDbContext();
+        await using var databaseCleanup = new InMemoryTestDatabaseCleanup(dbContext);
         var product = await SeedAsync(dbContext);
         var service = new InventoryService(dbContext);
 
@@ -90,6 +93,7 @@ public sealed class InventoryServiceInitialStockTests
     public async Task RegisterInitialStock_WithFractionForWholeUnitProduct_Throws()
     {
         await using var dbContext = CreateDbContext();
+        await using var databaseCleanup = new InMemoryTestDatabaseCleanup(dbContext);
         var product = await SeedAsync(
             dbContext,
             requiresWholeInventoryUnits: true);
@@ -110,6 +114,7 @@ public sealed class InventoryServiceInitialStockTests
     public async Task RegisterInitialStock_ForDeletedProduct_ReturnsNull()
     {
         await using var dbContext = CreateDbContext();
+        await using var databaseCleanup = new InMemoryTestDatabaseCleanup(dbContext);
         var product = await SeedAsync(dbContext);
         product.IsDeleted = true;
         await dbContext.SaveChangesAsync();
@@ -130,6 +135,7 @@ public sealed class InventoryServiceInitialStockTests
     public async Task RegisterInitialStock_WithInactiveUser_Throws()
     {
         await using var dbContext = CreateDbContext();
+        await using var databaseCleanup = new InMemoryTestDatabaseCleanup(dbContext);
         var product = await SeedAsync(dbContext);
         var user = await dbContext.Users.SingleAsync(user => user.Id == UserId);
         user.IsActive = false;

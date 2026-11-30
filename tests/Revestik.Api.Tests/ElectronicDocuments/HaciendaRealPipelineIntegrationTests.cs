@@ -73,6 +73,7 @@ public sealed class HaciendaRealPipelineIntegrationTests
             new DbContextOptionsBuilder<RevestikDbContext>()
                 .UseInMemoryDatabase("HaciendaRealPipeline-" + Guid.NewGuid().ToString("N"))
                 .Options);
+        await using var inMemoryCleanup = new InMemoryTestDatabaseCleanup(db);
         db.Users.Add(new ApplicationUser
         {
             Id = UserId,

@@ -13,6 +13,7 @@ public sealed class PurchaseDueAlertTests
     public async Task GetDueAlertsAsync_ClassifiesDueDates()
     {
         await using var db = CreateDb();
+        await using var inMemoryCleanup = new InMemoryTestDatabaseCleanup(db);
 
         var fixture = await SeedBaseAsync(db);
 

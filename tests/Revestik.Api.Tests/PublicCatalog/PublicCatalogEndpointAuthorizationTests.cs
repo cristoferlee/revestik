@@ -4,13 +4,13 @@ using Xunit;
 
 namespace Revestik.Api.Tests.PublicCatalog;
 
-public sealed class PublicCatalogEndpointAuthorizationTests
+public sealed class PublicCatalogEndpointAuthorizationTests(DevelopmentHttpHostFixture fixture)
+    : IClassFixture<DevelopmentHttpHostFixture>
 {
     [Fact]
     public async Task AdministrativeCategoriesRequireAuthentication()
     {
-        using var factory=new RevestikWebApplicationFactory("Development");
-        using var client=factory.CreateClient();
+        using var client=fixture.Factory.CreateClient();
         var response=await client.GetAsync("/api/admin/public-catalog/categories");
         Assert.Equal(HttpStatusCode.Unauthorized,response.StatusCode);
     }
@@ -18,8 +18,7 @@ public sealed class PublicCatalogEndpointAuthorizationTests
     [Fact]
     public async Task AdministrativeCategoriesForbidNonAdministrator()
     {
-        using var factory=new RevestikWebApplicationFactory("Development");
-        using var client=factory.CreateClient();
+        using var client=fixture.Factory.CreateClient();
         client.DefaultRequestHeaders.Add(TestAuthenticationHandler.UserHeaderName,"catalog-tester");
         client.DefaultRequestHeaders.Add(TestAuthenticationHandler.RoleHeaderName,"Sales");
         var response=await client.GetAsync("/api/admin/public-catalog/categories");
@@ -29,8 +28,7 @@ public sealed class PublicCatalogEndpointAuthorizationTests
     [Fact]
     public async Task AdministrativeMutationWithoutCsrfIsRejected()
     {
-        using var factory=new RevestikWebApplicationFactory("Development");
-        using var client=factory.CreateClient();
+        using var client=fixture.Factory.CreateClient();
         client.BaseAddress = new Uri("https://localhost");
         client.DefaultRequestHeaders.Add(TestAuthenticationHandler.UserHeaderName,"catalog-admin");
         using var content=new StringContent("""{"slug":"csrf-test-category","nameEs":"Categoría de prueba","displayOrder":0,"isActive":true}""",System.Text.Encoding.UTF8,"application/json");
@@ -43,8 +41,7 @@ public sealed class PublicCatalogEndpointAuthorizationTests
     [Fact]
     public async Task AnonymousCanReadFeaturedPublicProducts()
     {
-        using var factory = new RevestikWebApplicationFactory("Development");
-        using var client = factory.CreateClient();
+        using var client = fixture.Factory.CreateClient();
         using var response = await client.GetAsync("/api/public/catalog/featured-products");
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
     }
@@ -52,16 +49,14 @@ public sealed class PublicCatalogEndpointAuthorizationTests
     [Fact]
     public async Task AnonymousPublicCategoriesCanBeRead()
     {
-        using var factory=new RevestikWebApplicationFactory("Development");
-        using var client=factory.CreateClient();
+        using var client=fixture.Factory.CreateClient();
         var response=await client.GetAsync("/api/public/catalog/categories");
         Assert.Equal(HttpStatusCode.OK,response.StatusCode);
     }
     [Fact]
     public async Task VisualEditorProductsRequireAuthentication()
     {
-        using var factory = new RevestikWebApplicationFactory("Development");
-        using var client = factory.CreateClient();
+        using var client = fixture.Factory.CreateClient();
         var response = await client.GetAsync("/api/admin/public-catalog/products?page=1&pageSize=24");
         Assert.Equal(HttpStatusCode.Unauthorized, response.StatusCode);
     }
@@ -69,8 +64,7 @@ public sealed class PublicCatalogEndpointAuthorizationTests
     [Fact]
     public async Task VisualEditorProductsForbidNonAdministrator()
     {
-        using var factory = new RevestikWebApplicationFactory("Development");
-        using var client = factory.CreateClient();
+        using var client = fixture.Factory.CreateClient();
         client.DefaultRequestHeaders.Add(TestAuthenticationHandler.UserHeaderName, "catalog-tester");
         client.DefaultRequestHeaders.Add(TestAuthenticationHandler.RoleHeaderName, "Sales");
         var response = await client.GetAsync("/api/admin/public-catalog/products?page=1&pageSize=24");
@@ -80,13 +74,12 @@ public sealed class PublicCatalogEndpointAuthorizationTests
     [Fact]
     public async Task PermanentProductDeletionRequiresAdministrator()
     {
-        using var factory = new RevestikWebApplicationFactory("Development");
-        using var anonymous = factory.CreateClient();
+        using var anonymous = fixture.Factory.CreateClient();
         using var anonymousResponse = await anonymous.DeleteAsync(
             "/api/admin/public-catalog/products/1?version=abc");
         Assert.Equal(HttpStatusCode.Unauthorized, anonymousResponse.StatusCode);
 
-        using var sales = factory.CreateClient();
+        using var sales = fixture.Factory.CreateClient();
         sales.DefaultRequestHeaders.Add(TestAuthenticationHandler.UserHeaderName, "sales-user");
         sales.DefaultRequestHeaders.Add(TestAuthenticationHandler.RoleHeaderName, "Sales");
         using var salesResponse = await sales.DeleteAsync(
@@ -97,8 +90,7 @@ public sealed class PublicCatalogEndpointAuthorizationTests
     [Fact]
     public async Task PermanentProductDeletionRejectsMissingCsrf()
     {
-        using var factory = new RevestikWebApplicationFactory("Development");
-        using var client = factory.CreateClient();
+        using var client = fixture.Factory.CreateClient();
         client.BaseAddress = new Uri("https://localhost");
         client.DefaultRequestHeaders.Add(TestAuthenticationHandler.UserHeaderName, "catalog-admin");
         using var response = await client.DeleteAsync(
@@ -109,8 +101,7 @@ public sealed class PublicCatalogEndpointAuthorizationTests
     [Fact]
     public async Task ConfirmedContentMutationRejectsRequestWithoutCsrf()
     {
-        using var factory = new RevestikWebApplicationFactory("Development");
-        using var client = factory.CreateClient();
+        using var client = fixture.Factory.CreateClient();
         client.BaseAddress = new Uri("https://localhost");
         client.DefaultRequestHeaders.Add(TestAuthenticationHandler.UserHeaderName, "catalog-admin");
         using var content = new StringContent("{}", System.Text.Encoding.UTF8, "application/json");
@@ -121,8 +112,7 @@ public sealed class PublicCatalogEndpointAuthorizationTests
     [Fact]
     public async Task PublicCustomer_CanReadPublishedCatalog_ButNotEditorData()
     {
-        using var factory = new RevestikWebApplicationFactory("Development");
-        using var client = factory.CreateClient();
+        using var client = fixture.Factory.CreateClient();
         client.DefaultRequestHeaders.Add(
             TestAuthenticationHandler.UserHeaderName, "public-catalog-auth-test");
         client.DefaultRequestHeaders.Add(

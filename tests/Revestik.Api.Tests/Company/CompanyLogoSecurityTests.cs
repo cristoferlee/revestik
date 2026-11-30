@@ -13,26 +13,39 @@ namespace Revestik.Api.Tests.Company;
 
 public sealed class CompanyLogoSecurityTests : IAsyncLifetime
 {
-    private readonly SqlServerIntegrationTestFixture sql = new();
+    private SqlServerIntegrationTestFixture sql = null!;
     private RevestikWebApplicationFactory factory = null!;
     private HttpClient admin = null!;
+    private bool sqlInitialized;
 
     // A complete, minimal PNG used for accepted-upload tests.
     private static readonly byte[] Png = Convert.FromBase64String(
         "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+ip1sAAAAASUVORK5CYII=");
 
-    public async Task InitializeAsync()
+    public Task InitializeAsync() => Task.CompletedTask;
+
+    private async Task InitializeHttpAsync()
     {
+        sql = new SqlServerIntegrationTestFixture();
         await sql.InitializeAsync();
+        sqlInitialized = true;
         factory = new RevestikWebApplicationFactory("Development", sql.ConnectionString);
         admin = Client("Administrator");
     }
 
     public async Task DisposeAsync()
     {
-        admin.Dispose();
-        await factory.DisposeAsync();
-        await sql.DisposeAsync();
+        try
+        {
+            admin?.Dispose();
+            if (factory is not null)
+                await factory.DisposeAsync();
+        }
+        finally
+        {
+            if (sqlInitialized)
+                await sql.DisposeAsync();
+        }
     }
 
     private HttpClient Client(string? role)
@@ -100,6 +113,7 @@ public sealed class CompanyLogoSecurityTests : IAsyncLifetime
     [Fact]
     public async Task LogoEndpoints_RejectAnonymousAndNonAdministrator()
     {
+        await InitializeHttpAsync();
         using var anonymous = Client(null);
         using var forbidden = Client("Accountant");
         using var anonymousRead = await anonymous.GetAsync("/api/settings/company/logo");
@@ -111,6 +125,7 @@ public sealed class CompanyLogoSecurityTests : IAsyncLifetime
     [Fact]
     public async Task Upload_RejectsMissingCsrfAndLeavesDefaultLogo()
     {
+        await InitializeHttpAsync();
         var company = await admin.GetFromJsonAsync<CompanyProfileResponse>("/api/settings/company");
         Assert.NotNull(company);
         using var response = await UploadAsync(admin, Png, "logo.png", company.Version, null);
@@ -123,6 +138,7 @@ public sealed class CompanyLogoSecurityTests : IAsyncLifetime
     [Fact]
     public async Task Upload_RejectsOversizedAndUnsupportedFilesWithValidCsrf()
     {
+        await InitializeHttpAsync();
         var company = await admin.GetFromJsonAsync<CompanyProfileResponse>("/api/settings/company");
         Assert.NotNull(company);
         var csrf = await CsrfAsync(admin);
@@ -135,6 +151,7 @@ public sealed class CompanyLogoSecurityTests : IAsyncLifetime
     [Fact]
     public async Task Restore_RejectsMissingCsrfAndInvalidVersion()
     {
+        await InitializeHttpAsync();
         var company = await admin.GetFromJsonAsync<CompanyProfileResponse>("/api/settings/company");
         Assert.NotNull(company);
         using var missing = new HttpRequestMessage(HttpMethod.Delete, "/api/settings/company/logo");
@@ -168,6 +185,7 @@ public sealed class CompanyLogoSecurityTests : IAsyncLifetime
     [Fact]
     public async Task Upload_Read_Replace_Restore_RetainsHistoricalFiles()
     {
+        await InitializeHttpAsync();
         var company = await admin.GetFromJsonAsync<CompanyProfileResponse>("/api/settings/company");
         Assert.NotNull(company);
         var csrf = await CsrfAsync(admin);
@@ -220,6 +238,7 @@ public sealed class CompanyLogoSecurityTests : IAsyncLifetime
     [Fact]
     public async Task Upload_RejectsStaleVersion_WithoutReplacingActiveLogo()
     {
+        await InitializeHttpAsync();
         var company = await admin.GetFromJsonAsync<CompanyProfileResponse>("/api/settings/company");
         Assert.NotNull(company);
         var csrf = await CsrfAsync(admin);

@@ -16,6 +16,7 @@ public sealed class FiscalApprovalTotalsTests
     public async Task ApprovedCreditAndDebit_AdjustFiscalTotal_WithoutChangingOriginal()
     {
         await using var db = CreateDb();
+        await using var inMemoryCleanup = new InMemoryTestDatabaseCleanup(db);
         var original = new ElectronicDocument
         {
             Id = 1, Clave = "original", DocumentType = ElectronicDocumentType.Invoice,
@@ -53,6 +54,7 @@ public sealed class FiscalApprovalTotalsTests
     public async Task PendingAndMultiReferenceNotes_DoNotAffectAdjustedAmount()
     {
         await using var db = CreateDb();
+        await using var inMemoryCleanup = new InMemoryTestDatabaseCleanup(db);
         db.ElectronicDocuments.AddRange(
             new ElectronicDocument { Id = 1, Clave = "a", DocumentType = ElectronicDocumentType.Invoice,
                 CurrencyCode = "CRC", TotalDocument = 100m },

@@ -5,10 +5,10 @@ using Revestik.Api.Tests.Hosting;
 
 namespace Revestik.Api.Tests.Purchases;
 
-public sealed class PurchaseAuthorizationTests : IAsyncLifetime
+public sealed class PurchaseAuthorizationTests(DevelopmentHttpHostFixture fixture)
+    : IClassFixture<DevelopmentHttpHostFixture>, IAsyncLifetime
 {
-    private readonly RevestikWebApplicationFactory factory =
-        new("Development");
+    private RevestikWebApplicationFactory factory => fixture.Factory;
 
     private HttpClient client = null!;
 
@@ -25,10 +25,10 @@ public sealed class PurchaseAuthorizationTests : IAsyncLifetime
         return Task.CompletedTask;
     }
 
-    public async Task DisposeAsync()
+    public Task DisposeAsync()
     {
         client.Dispose();
-        await factory.DisposeAsync();
+        return Task.CompletedTask;
     }
 
     [Theory]

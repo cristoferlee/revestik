@@ -2,17 +2,25 @@
 @page "/en/finishes"
 @page "/de/oberflaechen"
 @using Revestik.Public.Services
+@using Revestik.Public.Hosting
+@using Microsoft.AspNetCore.Http
 @inject PublicCatalogReader Catalog
 @inject FinishesHeroReader HeroCatalog
 @inject NavigationManager Navigation
 
 @{
     var slides = HeroSlides(Lang);
+    var metadata = PublicSeoMetadata.Editorial(Lang, 2);
 }
-<PageTitle>@PublicSeo.Get(Lang, 2).Title</PageTitle>
+<PageTitle>@metadata.Title</PageTitle>
 <HeadContent>
-    <meta name="description" content="@PublicSeo.Get(Lang, 2).Description" />
-    <meta name="robots" content="noindex,follow" />
+    <meta name="description" content="@metadata.Description" />
+    <PublicSeoLinks
+        Title="@metadata.Title"
+        Description="@metadata.Description"
+        ImagePath="@(SavedSlides.Any(s => s.Slot == 1 && s.HasImage) ? "/media/finishes-hero/1" : null)"
+        Verified="@(!Error && !HasFilters && PublicSeoUrls.IsVerifiedPage(Page ?? 1, Products.Page, Products.PageSize, Products.Total, Products.Items.Count))"
+        AvailableLanguages="@(new[] { "es", "en", "de" })" />
 </HeadContent>
 <main id="main" class="catalog-page finishes-page">
     @* Same visual presentation as Inicio, but storage and admin endpoints are isolated by page. *@
@@ -165,7 +173,7 @@
                                 <a href="@($"{SiteLinks.Path(Lang, 2)}/{product.Slug}")">
                                     @if (product.CoverImageId is int imageId)
                                     {
-                                        <img src="@($"/media/catalog/{imageId}")" alt="@(product.Text(Lang)?.Name ?? product.Slug)" loading="lazy" width="720" height="540" />
+                                        <img src="@($"/media/catalog/{imageId}")" alt="@(PublicImageText.ForProduct(product, null, Lang))" loading="lazy" width="720" height="540" />
                                     }
                                     <div class="catalog-card-copy">
                                         <h3>@(product.Text(Lang)?.Name ?? product.Slug)</h3>
@@ -205,6 +213,9 @@
     private List<SubcategoryDto> Subcategories = [];
     private CategoryDto? SelectedCategory;
     private ProductPageDto Products = new();
+    [CascadingParameter]
+    private HttpContext? RequestContext { get; set; }
+
     private bool Error;
     private string Lang => Locale.FromUri(Navigation.Uri);
     private int CurrentPage => Math.Max(1, Page ?? 1);
@@ -240,6 +251,17 @@
         }
         catch (HttpRequestException) { Error = true; }
         catch (TaskCanceledException) { Error = true; }
+        finally
+        {
+            if (Error)
+                PublicSeoResponse.ApplyError(
+                    RequestContext, unavailable: true);
+            else
+                PublicSeoResponse.ApplyPageStatus(
+                    RequestContext, Page ?? 1,
+                    Products.Page, Products.PageSize,
+                    Products.Total, Products.Items.Count);
+        }
     }
 
     private sealed record HeroSlide(string Title, string Description, string Label);

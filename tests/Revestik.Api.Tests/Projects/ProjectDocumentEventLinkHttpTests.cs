@@ -12,20 +12,32 @@ using Revestik.Shared.Customers;
 namespace Revestik.Api.Tests.Projects;
 
 public sealed class ProjectDocumentEventLinkHttpTests(SqlServerIntegrationTestFixture fixture)
-    : IClassFixture<SqlServerIntegrationTestFixture>
+    : IClassFixture<SqlServerIntegrationTestFixture>, IAsyncLifetime
 {
     private const string Owner = "b04-e-link-owner";
     private const string Other = "b04-e-link-other";
     private readonly string storagePath = Path.Combine(Path.GetTempPath(),
         "revestik-b04-e-links-" + Guid.NewGuid().ToString("N"));
 
-    private HttpClient Client() =>
-        new RevestikWebApplicationFactory("Development", fixture.ConnectionString, storagePath)
-            .CreateClient(new WebApplicationFactoryClientOptions
+    private RevestikWebApplicationFactory? hostFactory;
+
+    public Task InitializeAsync() => Task.CompletedTask;
+
+    public async Task DisposeAsync()
+    {
+        if (hostFactory is not null)
+            await hostFactory.DisposeAsync();
+    }
+
+    private HttpClient Client()
+    {
+        hostFactory ??= new RevestikWebApplicationFactory("Development", fixture.ConnectionString, storagePath);
+        return hostFactory.CreateClient(new WebApplicationFactoryClientOptions
             {
                 AllowAutoRedirect = false, BaseAddress = new Uri("https://localhost"),
                 HandleCookies = true
             });
+    }
 
     private static void Login(HttpRequestMessage req, string actor = Owner, string role = "Sales")
     {
@@ -62,12 +74,10 @@ public sealed class ProjectDocumentEventLinkHttpTests(SqlServerIntegrationTestFi
             ProvinceCode = "4", CantonCode = "01", DistrictCode = "01",
             OtherSigns = "Heredia", IsActive = true, CreatedAtUtc = DateTime.UtcNow
         };
-        db.Customers.Add(customer);
-        await db.SaveChangesAsync();
         var key = Guid.NewGuid().ToString("N");
         var project = new Project
         {
-            CustomerId = customer.Id, ResponsibleUserId = Owner,
+            Customer = customer, ResponsibleUserId = Owner,
             Name = "Proyecto " + key, NormalizedName = key.ToUpperInvariant()
         };
         db.Set<Project>().Add(project);
@@ -81,11 +91,9 @@ public sealed class ProjectDocumentEventLinkHttpTests(SqlServerIntegrationTestFi
         var key = Guid.NewGuid().ToString("N");
         var category = new ProjectEventCategory { Name = "Categoría " + key,
             NormalizedName = key.ToUpperInvariant(), IsActive = true };
-        db.Set<ProjectEventCategory>().Add(category);
-        await db.SaveChangesAsync();
         var projectEvent = new ProjectEvent
         {
-            ProjectId = projectId, CategoryId = category.Id,
+            ProjectId = projectId, Category = category,
             Title = "Visita de obra", Description = "Fotografía de avance",
             OccurredOn = DateOnly.FromDateTime(DateTime.UtcNow),
             CreatedByUserId = Owner, CreatedAtUtc = DateTime.UtcNow

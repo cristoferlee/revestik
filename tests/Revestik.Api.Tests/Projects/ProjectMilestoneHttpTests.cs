@@ -12,7 +12,7 @@ using Revestik.Shared.Projects;
 namespace Revestik.Api.Tests.Projects;
 
 public sealed class ProjectMilestoneHttpTests(SqlServerIntegrationTestFixture fixture)
-    : IClassFixture<SqlServerIntegrationTestFixture>
+    : IClassFixture<SqlServerIntegrationTestFixture>, IAsyncLifetime
 {
     private const string Owner = "b03-http-owner";
     private const string Outsider = "b03-http-outsider";
@@ -35,12 +35,10 @@ public sealed class ProjectMilestoneHttpTests(SqlServerIntegrationTestFixture fi
             ProvinceCode = "4", CantonCode = "01", DistrictCode = "01",
             OtherSigns = "Heredia", IsActive = true, CreatedAtUtc = DateTime.UtcNow
         };
-        db.Customers.Add(customer);
-        await db.SaveChangesAsync();
         var unique = Guid.NewGuid().ToString("N");
         var project = new Project
         {
-            CustomerId = customer.Id, ResponsibleUserId = Owner,
+            Customer = customer, ResponsibleUserId = Owner,
             Name = "Proyecto " + unique, NormalizedName = unique.ToUpperInvariant()
         };
         db.Set<Project>().Add(project);
@@ -48,14 +46,26 @@ public sealed class ProjectMilestoneHttpTests(SqlServerIntegrationTestFixture fi
         return project.Id;
     }
 
-    private HttpClient CreateClient() =>
-        new RevestikWebApplicationFactory("Development", fixture.ConnectionString)
-            .CreateClient(new WebApplicationFactoryClientOptions
+    private RevestikWebApplicationFactory? hostFactory;
+
+    public Task InitializeAsync() => Task.CompletedTask;
+
+    public async Task DisposeAsync()
+    {
+        if (hostFactory is not null)
+            await hostFactory.DisposeAsync();
+    }
+
+    private HttpClient CreateClient()
+    {
+        hostFactory ??= new RevestikWebApplicationFactory("Development", fixture.ConnectionString);
+        return hostFactory.CreateClient(new WebApplicationFactoryClientOptions
             {
                 AllowAutoRedirect = false,
                 BaseAddress = new Uri("https://localhost"),
                 HandleCookies = true
             });
+    }
 
     private static void Authenticate(HttpRequestMessage request, string userId, string role)
     {

@@ -11,6 +11,7 @@ public sealed class BankVoucherIngestionServiceTests
     public async Task ImportAsync_ValidVoucher_PersistsAsNeedsReview()
     {
         await using var dbContext = CreateDb();
+        await using var inMemoryCleanup = new InMemoryTestDatabaseCleanup(dbContext);
         var service = CreateService(dbContext);
 
         var result = await service.ImportAsync(
@@ -34,6 +35,7 @@ public sealed class BankVoucherIngestionServiceTests
     public async Task ImportAsync_SameGmailMessageId_ReturnsDuplicate()
     {
         await using var dbContext = CreateDb();
+        await using var inMemoryCleanup = new InMemoryTestDatabaseCleanup(dbContext);
         var service = CreateService(dbContext);
 
         var first = await service.ImportAsync(
@@ -57,6 +59,7 @@ public sealed class BankVoucherIngestionServiceTests
     public async Task ImportAsync_UnrecognizedMessage_DoesNotPersist()
     {
         await using var dbContext = CreateDb();
+        await using var inMemoryCleanup = new InMemoryTestDatabaseCleanup(dbContext);
         var service = CreateService(dbContext);
 
         var result = await service.ImportAsync(

@@ -11,8 +11,8 @@ using Revestik.Shared.Projects;
 
 namespace Revestik.Api.Tests.Projects;
 
-public sealed class ProjectEventOwnershipHttpTests(SqlServerIntegrationTestFixture fixture)
-    : IClassFixture<SqlServerIntegrationTestFixture>
+public sealed class ProjectEventOwnershipHttpTests(ProjectSqlHttpHostFixture fixture)
+    : IClassFixture<ProjectSqlHttpHostFixture>
 {
     private const string OwnerId = "b02-http-owner";
     private const string NonOwnerId = "b02-http-nonowner";
@@ -29,8 +29,7 @@ public sealed class ProjectEventOwnershipHttpTests(SqlServerIntegrationTestFixtu
     {
         var (projectId, categoryId, eventId) = await SeedAsync(
             withAgreement: operation == "update-agreement");
-        await using var factory = new RevestikWebApplicationFactory(
-            "Development", fixture.ConnectionString);
+        var factory = fixture.Factory;
         using var client = factory.CreateClient(new WebApplicationFactoryClientOptions
         {
             BaseAddress = new Uri("https://localhost"),
@@ -61,7 +60,7 @@ public sealed class ProjectEventOwnershipHttpTests(SqlServerIntegrationTestFixtu
         using var response = await client.SendAsync(request);
         Assert.Equal(HttpStatusCode.Forbidden, response.StatusCode);
 
-        await using var verify = fixture.CreateDbContext();
+        await using var verify = fixture.Sql.CreateDbContext();
         var events = await verify.Set<ProjectEvent>().AsNoTracking()
             .Where(x => x.ProjectId == projectId).ToListAsync();
         var ev = Assert.Single(events);
@@ -94,8 +93,7 @@ public sealed class ProjectEventOwnershipHttpTests(SqlServerIntegrationTestFixtu
     public async Task Owner_WithValidCsrf_CanAppendComment()
     {
         var (projectId, _, eventId) = await SeedAsync();
-        await using var factory = new RevestikWebApplicationFactory(
-            "Development", fixture.ConnectionString);
+        var factory = fixture.Factory;
         using var client = factory.CreateClient(new WebApplicationFactoryClientOptions
         {
             BaseAddress = new Uri("https://localhost"),
@@ -110,7 +108,7 @@ public sealed class ProjectEventOwnershipHttpTests(SqlServerIntegrationTestFixtu
         request.Headers.Add("X-CSRF-TOKEN", token);
         using var response = await client.SendAsync(request);
         Assert.Equal(HttpStatusCode.Created, response.StatusCode);
-        await using var verify = fixture.CreateDbContext();
+        await using var verify = fixture.Sql.CreateDbContext();
         var comment = Assert.Single(await verify.Set<ProjectEventComment>().AsNoTracking()
             .Where(x => x.ProjectEventId == eventId).ToListAsync());
         Assert.Equal(OwnerId, comment.CreatedByUserId);
@@ -118,7 +116,7 @@ public sealed class ProjectEventOwnershipHttpTests(SqlServerIntegrationTestFixtu
 
     private async Task<(int ProjectId, int CategoryId, int EventId)> SeedAsync(bool withAgreement = false)
     {
-        await using var db = fixture.CreateDbContext();
+        await using var db = fixture.Sql.CreateDbContext();
         if (!await db.Users.AnyAsync(x => x.Id == OwnerId))
             db.Users.Add(new ApplicationUser
             {

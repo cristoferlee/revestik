@@ -6,12 +6,17 @@
 @{
     var lang = Locale.FromUri(Navigation.Uri);
     var seo = PublicSeo.Get(lang, 4);
+    var metadata = PublicSeoMetadata.Editorial(lang, 4);
     var t = Locale.Get(lang);
 }
-<PageTitle>@seo.Title</PageTitle>
+<PageTitle>@metadata.Title</PageTitle>
 <HeadContent>
-    <meta name="description" content="@seo.Description" />
-    <meta name="robots" content="noindex,follow" />
+    <meta name="description" content="@metadata.Description" />
+    <PublicSeoLinks Verified="true"
+                    EmitCanonical="false"
+                    Title="@metadata.Title"
+                    Description="@metadata.Description"
+                    AvailableLanguages="@(new[] { "es", "en", "de" })" />
 </HeadContent>
 <main id="main" class="editorial-page editorial-page--about">
     <EditorialHero Variant="about"

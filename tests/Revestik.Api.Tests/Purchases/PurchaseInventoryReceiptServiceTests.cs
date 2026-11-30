@@ -17,6 +17,7 @@ public sealed class PurchaseInventoryReceiptServiceTests
     public async Task ReceiveAsync_CreatesMovementLayerAndUpdatesProduct()
     {
         await using var dbContext = CreateDbContext();
+        await using var inMemoryCleanup = new InMemoryTestDatabaseCleanup(dbContext);
 
         var line = await SeedPurchaseLineAsync(
             dbContext,
@@ -65,6 +66,7 @@ public sealed class PurchaseInventoryReceiptServiceTests
     public async Task ReceiveAsync_DoesNotRequireInitialStockMovement()
     {
         await using var dbContext = CreateDbContext();
+        await using var inMemoryCleanup = new InMemoryTestDatabaseCleanup(dbContext);
 
         var line = await SeedPurchaseLineAsync(
             dbContext,
@@ -98,6 +100,7 @@ public sealed class PurchaseInventoryReceiptServiceTests
     public async Task ReceiveAsync_WhenWholeUnitsRequired_RejectsFraction()
     {
         await using var dbContext = CreateDbContext();
+        await using var inMemoryCleanup = new InMemoryTestDatabaseCleanup(dbContext);
 
         var line = await SeedPurchaseLineAsync(
             dbContext,
@@ -124,6 +127,7 @@ public sealed class PurchaseInventoryReceiptServiceTests
     public async Task ReceiveAsync_WhenLineAlreadyApplied_RejectsSecondReceipt()
     {
         await using var dbContext = CreateDbContext();
+        await using var inMemoryCleanup = new InMemoryTestDatabaseCleanup(dbContext);
 
         var line = await SeedPurchaseLineAsync(
             dbContext,

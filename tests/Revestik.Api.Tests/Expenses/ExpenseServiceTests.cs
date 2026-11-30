@@ -11,6 +11,7 @@ public sealed class ExpenseServiceTests
     public async Task CreateAsync_NormalizesAndPersistsExpense()
     {
         await using var db = CreateDb();
+        await using var inMemoryCleanup = new InMemoryTestDatabaseCleanup(db);
         var service = new ExpenseService(db);
 
         var result = await service.CreateAsync(
@@ -39,6 +40,7 @@ public sealed class ExpenseServiceTests
     public async Task CreateAsync_RejectsBlankDescription(string description)
     {
         await using var db = CreateDb();
+        await using var inMemoryCleanup = new InMemoryTestDatabaseCleanup(db);
         var service = new ExpenseService(db);
 
         await Assert.ThrowsAsync<ArgumentException>(() =>
@@ -57,6 +59,7 @@ public sealed class ExpenseServiceTests
     public async Task GetPageAsync_SearchesNameAndDescriptionAndOrdersByDate()
     {
         await using var db = CreateDb();
+        await using var inMemoryCleanup = new InMemoryTestDatabaseCleanup(db);
         var service = new ExpenseService(db);
 
         await SeedAsync(
@@ -96,6 +99,7 @@ public sealed class ExpenseServiceTests
     public async Task GetPageAsync_FiltersByDateRange()
     {
         await using var db = CreateDb();
+        await using var inMemoryCleanup = new InMemoryTestDatabaseCleanup(db);
         var service = new ExpenseService(db);
 
         await SeedAsync(
@@ -127,6 +131,7 @@ public sealed class ExpenseServiceTests
     public async Task GetSummaryAsync_UsesOnlyRequestedDateRange()
     {
         await using var db = CreateDb();
+        await using var inMemoryCleanup = new InMemoryTestDatabaseCleanup(db);
         var service = new ExpenseService(db);
 
         await SeedAsync(

@@ -5,13 +5,13 @@ using Revestik.Shared.PublicSite;
 
 namespace Revestik.Api.Tests.PublicCatalog;
 
-public sealed class PublicSolutionsSectionAuthorizationTests
+public sealed class PublicSolutionsSectionAuthorizationTests(DevelopmentHttpHostFixture fixture)
+    : IClassFixture<DevelopmentHttpHostFixture>
 {
     [Fact]
     public async Task AnonymousMayReadSolutionsSections()
     {
-        using var factory = new RevestikWebApplicationFactory("Development");
-        using var client = factory.CreateClient();
+        using var client = fixture.Factory.CreateClient();
         using var response = await client.GetAsync("/api/public/site/solutions-sections");
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
     }
@@ -19,8 +19,7 @@ public sealed class PublicSolutionsSectionAuthorizationTests
     [Fact]
     public async Task AnonymousMayNotReadOrWriteAdministratorSolutionsSections()
     {
-        using var factory = new RevestikWebApplicationFactory("Development");
-        using var client = factory.CreateClient();
+        using var client = fixture.Factory.CreateClient();
         using var get = await client.GetAsync("/api/admin/public-site/solutions-sections");
         Assert.Equal(HttpStatusCode.Unauthorized, get.StatusCode);
         using var put = await client.PutAsJsonAsync("/api/admin/public-site/solutions-sections/hero",
@@ -33,8 +32,7 @@ public sealed class PublicSolutionsSectionAuthorizationTests
     [InlineData("PublicCustomer")]
     public async Task NonAdministratorMayNotReadOrWrite(string role)
     {
-        using var factory = new RevestikWebApplicationFactory("Development");
-        using var client = factory.CreateClient();
+        using var client = fixture.Factory.CreateClient();
         client.DefaultRequestHeaders.Add(TestAuthenticationHandler.UserHeaderName, "solutions-other-role");
         client.DefaultRequestHeaders.Add(TestAuthenticationHandler.RoleHeaderName, role);
         using var get = await client.GetAsync("/api/admin/public-site/solutions-sections");
@@ -47,8 +45,7 @@ public sealed class PublicSolutionsSectionAuthorizationTests
     [Fact]
     public async Task AdministratorWriteWithInvalidCsrfIsRejected()
     {
-        using var factory = new RevestikWebApplicationFactory("Development");
-        using var client = factory.CreateClient();
+        using var client = fixture.Factory.CreateClient();
         client.BaseAddress = new Uri("https://localhost");
         client.DefaultRequestHeaders.Add(TestAuthenticationHandler.UserHeaderName, "solutions-admin-invalid-token");
         using var request = new HttpRequestMessage(HttpMethod.Put,
@@ -67,8 +64,7 @@ public sealed class PublicSolutionsSectionAuthorizationTests
     [Fact]
     public async Task PublicHeroMediaIsNotFoundUntilPhotoPublished()
     {
-        using var factory = new RevestikWebApplicationFactory("Development");
-        using var client = factory.CreateClient();
+        using var client = fixture.Factory.CreateClient();
         using var response = await client.GetAsync("/api/public/site/solutions-sections/hero/media");
         Assert.Equal(HttpStatusCode.NotFound, response.StatusCode);
     }
@@ -76,8 +72,7 @@ public sealed class PublicSolutionsSectionAuthorizationTests
     [Fact]
     public async Task AdministratorHeroMediaRequiresAdministratorRole()
     {
-        using var factory = new RevestikWebApplicationFactory("Development");
-        using var client = factory.CreateClient();
+        using var client = fixture.Factory.CreateClient();
         using var anonymous = await client.GetAsync("/api/admin/public-site/solutions-sections/hero/media");
         Assert.Equal(HttpStatusCode.Unauthorized, anonymous.StatusCode);
 
@@ -90,8 +85,7 @@ public sealed class PublicSolutionsSectionAuthorizationTests
     [Fact]
     public async Task AdministratorWriteWithoutCsrfIsRejected()
     {
-        using var factory = new RevestikWebApplicationFactory("Development");
-        using var client = factory.CreateClient();
+        using var client = fixture.Factory.CreateClient();
         client.BaseAddress = new Uri("https://localhost");
         client.DefaultRequestHeaders.Add(TestAuthenticationHandler.UserHeaderName, "solutions-admin");
         using var response = await client.PutAsJsonAsync("/api/admin/public-site/solutions-sections/hero",

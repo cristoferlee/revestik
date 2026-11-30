@@ -22,6 +22,7 @@ public sealed class ElectronicDocumentNoteImportTests
         string root, string ns, ElectronicDocumentType expectedType)
     {
         await using var db = CreateDb();
+        await using var inMemoryCleanup = new InMemoryTestDatabaseCleanup(db);
         await SeedUserAsync(db);
         var service = CreateService(db);
         var bytes = Encoding.UTF8.GetBytes(BuildXml(root, ns, OtherNumber, CompanyNumber));
@@ -57,6 +58,7 @@ public sealed class ElectronicDocumentNoteImportTests
     public async Task IssuedNoteWithoutReceiver_IsStoredAsIssued()
     {
         await using var db = CreateDb();
+        await using var inMemoryCleanup = new InMemoryTestDatabaseCleanup(db);
         await SeedUserAsync(db);
         var service = CreateService(db);
         await service.ImportAsync(Encoding.UTF8.GetBytes(BuildXml(
@@ -72,6 +74,7 @@ public sealed class ElectronicDocumentNoteImportTests
     public async Task NoteNotBelongingToCompany_IsRejected()
     {
         await using var db = CreateDb();
+        await using var inMemoryCleanup = new InMemoryTestDatabaseCleanup(db);
         await SeedUserAsync(db);
         var service = CreateService(db);
         await Assert.ThrowsAsync<InvalidElectronicDocumentReceiverException>(() =>
@@ -85,6 +88,7 @@ public sealed class ElectronicDocumentNoteImportTests
     public async Task DuplicateFiscalKey_IsRejected()
     {
         await using var db = CreateDb();
+        await using var inMemoryCleanup = new InMemoryTestDatabaseCleanup(db);
         await SeedUserAsync(db);
         var service = CreateService(db);
         var xml = Encoding.UTF8.GetBytes(BuildXml(
@@ -99,6 +103,7 @@ public sealed class ElectronicDocumentNoteImportTests
     public async Task IncompleteFiscalBreakdown_IsRejectedWithoutPersistence()
     {
         await using var db = CreateDb();
+        await using var inMemoryCleanup = new InMemoryTestDatabaseCleanup(db);
         await SeedUserAsync(db);
         var service = CreateService(db);
         var xml = BuildXml("NotaDebitoElectronica", "notaDebitoElectronica", OtherNumber, CompanyNumber)
@@ -112,6 +117,7 @@ public sealed class ElectronicDocumentNoteImportTests
     public async Task MultipleReferences_PersistInOriginalOrderWithoutLinkingOrPosting()
     {
         await using var db = CreateDb();
+        await using var inMemoryCleanup = new InMemoryTestDatabaseCleanup(db);
         await SeedUserAsync(db);
         var xml = BuildXml("NotaCreditoElectronica", "notaCreditoElectronica", OtherNumber, CompanyNumber);
         const string firstReference = "<InformacionReferencia><TipoDocIR>01</TipoDocIR><Numero>50602102600310167127400100001010010477709195577801</Numero><FechaEmisionIR>2026-10-01T09:00:00-06:00</FechaEmisionIR><Codigo>01</Codigo><Razon>Ajuste</Razon></InformacionReferencia>";
@@ -139,6 +145,7 @@ public sealed class ElectronicDocumentNoteImportTests
     public async Task MissingReference_RejectsEntireImport()
     {
         await using var db = CreateDb();
+        await using var inMemoryCleanup = new InMemoryTestDatabaseCleanup(db);
         await SeedUserAsync(db);
         var xml = BuildXml("NotaDebitoElectronica", "notaDebitoElectronica", OtherNumber, CompanyNumber);
         var beginning = xml.IndexOf("<InformacionReferencia>", StringComparison.Ordinal);
@@ -156,6 +163,7 @@ public sealed class ElectronicDocumentNoteImportTests
     public async Task DuplicateImport_DoesNotDuplicateReferences()
     {
         await using var db = CreateDb();
+        await using var inMemoryCleanup = new InMemoryTestDatabaseCleanup(db);
         await SeedUserAsync(db);
         var service = CreateService(db);
         var xml = Encoding.UTF8.GetBytes(BuildXml(

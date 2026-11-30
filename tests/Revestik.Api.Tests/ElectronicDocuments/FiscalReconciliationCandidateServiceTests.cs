@@ -17,6 +17,7 @@ public sealed class FiscalReconciliationCandidateServiceTests
     public async Task EmptyWorklist_ReturnsEmptyPage(string kind)
     {
         await using var db = CreateDb();
+        await using var inMemoryCleanup = new InMemoryTestDatabaseCleanup(db);
         var result = await new FiscalReconciliationCandidateService(db)
             .ListAsync(kind, null, 1, 20, CancellationToken.None);
         Assert.Equal(0, result.TotalCount);
@@ -29,6 +30,7 @@ public sealed class FiscalReconciliationCandidateServiceTests
     public async Task InvalidPaging_IsRejected(int page, int size)
     {
         await using var db = CreateDb();
+        await using var inMemoryCleanup = new InMemoryTestDatabaseCleanup(db);
         await Assert.ThrowsAsync<ArgumentOutOfRangeException>(() =>
             new FiscalReconciliationCandidateService(db)
                 .ListAsync("invoices", null, page, size, CancellationToken.None));
@@ -38,6 +40,7 @@ public sealed class FiscalReconciliationCandidateServiceTests
     public async Task NotePreview_IncludesApprovedAndAppliedNotes_WithoutChangingDocuments()
     {
         await using var db = CreateDb();
+        await using var inMemoryCleanup = new InMemoryTestDatabaseCleanup(db);
         var issueDate = new DateTimeOffset(2026, 10, 2, 11, 12, 0, TimeSpan.FromHours(-6));
         db.ElectronicDocuments.AddRange(
             new Revestik.Api.Models.ElectronicDocument

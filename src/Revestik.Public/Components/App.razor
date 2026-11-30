@@ -5,7 +5,12 @@
 @{
     // Do not advertise canonical URLs for local/pre-release routes.
     // Only enable once a verified HTTPS public base URL is configured.
-    var publicBase = SiteLinks.ValidatedPublicBaseUrl(Configuration["PublicSite:BaseUrl"]);
+    var editorialLinks = SiteLinks.PageFromUri(Navigation.Uri) is not (1 or 2)
+            ? PublicSeoUrls.ForEditorialContent(
+                Navigation.Uri,
+                Configuration["PublicSite:BaseUrl"],
+                ["es", "en", "de"])
+            : null;
     var knownRoute = SiteLinks.IsKnownPublicRoute(Navigation.Uri);
     var currentPath = new Uri(Navigation.Uri).AbsolutePath;
     var language = Locale.FromUri(Navigation.Uri);
@@ -22,6 +27,10 @@
 <head>
     <base href="/" />
     <meta charset="utf-8" />
+    @if (!PublicSeoResponse.UsesResolvedHead(Navigation.Uri))
+    {
+        <meta name="robots" content="@PublicSeoPolicy.HtmlDirective(knownRoute, isEditingSite, RequestContext?.Response.StatusCode)" />
+    }
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <meta name="color-scheme" content="light" />
     <link rel="icon" type="image/svg+xml" href="/assets/revestik-rk.svg" />
@@ -42,14 +51,16 @@
     {
         <link rel="stylesheet" href="/css/public-projects-editor.css?v=PROJECTS-01C-UI02" />
     }
-    @if (publicBase is not null && knownRoute && !isEditingSite && RequestContext?.Response.StatusCode != StatusCodes.Status404NotFound)
+    @if (editorialLinks is not null &&
+        knownRoute &&
+        !isEditingSite &&
+        RequestContext?.Response.StatusCode == StatusCodes.Status200OK)
     {
-        <link rel="canonical" href="@(publicBase + currentPath)" />
-        @foreach (var alternate in new[] { "es", "en", "de" })
+        <link rel="canonical" href="@editorialLinks.Canonical" />
+        @foreach (var alternate in editorialLinks.Alternates)
         {
-            <link rel="alternate" hreflang="@alternate" href="@(publicBase + SiteLinks.LanguagePath(alternate, Navigation.Uri))" />
+            <link rel="alternate" hreflang="@alternate.Language" href="@alternate.Url" />
         }
-        <link rel="alternate" hreflang="x-default" href="@(publicBase + SiteLinks.LanguagePath("es", Navigation.Uri))" />
     }
     <HeadOutlet />
 </head>

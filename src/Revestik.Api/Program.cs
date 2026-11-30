@@ -161,6 +161,7 @@ var connectionString = builder.Configuration.GetConnectionString("RevestikDataba
 builder.Services.AddDbContext<RevestikDbContext>(options => options.UseSqlServer(connectionString));
 builder.Services.AddRevestikAuthentication(builder.Configuration);
 builder.Services.AddRevestikPublicSite(builder.Configuration, builder.Environment);
+builder.Services.AddSingleton<Revestik.Api.Services.PublicSeoSitemapService>();
 builder.Services.AddScoped<UserAdministrationService>();
 builder.Services.AddScoped<PublicCustomerAdministrationService>();
 builder.Services.AddScoped<PublicCartService>();
@@ -208,6 +209,7 @@ builder.Services.AddHttpClient<ILocationCatalogClient, LocationCatalogClient>(ht
 });
 
 var app = builder.Build();
+app.UseRevestikPrelaunchNoIndex();
 // Must run before HSTS, HTTPS redirection, routing and authentication.
 // No forwarded headers are accepted unless a proxy mode is explicitly configured.
 if (app.Environment.IsProduction() &&

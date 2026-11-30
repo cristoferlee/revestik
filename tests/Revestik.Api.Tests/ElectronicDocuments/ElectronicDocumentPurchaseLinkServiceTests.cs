@@ -13,6 +13,7 @@ public sealed class ElectronicDocumentPurchaseLinkServiceTests
     public async Task Link_CompatibleDocument_PersistsOnlyPurchaseRelation()
     {
         await using var db = CreateDb();
+        await using var inMemoryCleanup = new InMemoryTestDatabaseCleanup(db);
         var (document, purchase) = await SeedAsync(db);
 
         await new ElectronicDocumentPurchaseLinkService(db).LinkAsync(document.Id, purchase.Id);
@@ -28,6 +29,7 @@ public sealed class ElectronicDocumentPurchaseLinkServiceTests
     public async Task Link_DifferentSupplier_DoesNotMutateDocument()
     {
         await using var db = CreateDb();
+        await using var inMemoryCleanup = new InMemoryTestDatabaseCleanup(db);
         var (document, purchase) = await SeedAsync(db);
         document.IssuerIdentification = "3101999999";
         await db.SaveChangesAsync();
@@ -41,6 +43,7 @@ public sealed class ElectronicDocumentPurchaseLinkServiceTests
     public async Task Link_DifferentCurrency_IsRejected()
     {
         await using var db = CreateDb();
+        await using var inMemoryCleanup = new InMemoryTestDatabaseCleanup(db);
         var (document, purchase) = await SeedAsync(db);
         purchase.Currency = PurchaseCurrency.USD;
         await db.SaveChangesAsync();
@@ -54,6 +57,7 @@ public sealed class ElectronicDocumentPurchaseLinkServiceTests
     public async Task Link_DoesNotAllowSamePurchaseOnAnotherDocument()
     {
         await using var db = CreateDb();
+        await using var inMemoryCleanup = new InMemoryTestDatabaseCleanup(db);
         var (document, purchase) = await SeedAsync(db);
         var other = new ElectronicDocument
         {
@@ -77,6 +81,7 @@ public sealed class ElectronicDocumentPurchaseLinkServiceTests
     public async Task Link_NotesAreNotOperationalPurchases()
     {
         await using var db = CreateDb();
+        await using var inMemoryCleanup = new InMemoryTestDatabaseCleanup(db);
         var (document, purchase) = await SeedAsync(db);
         document.DocumentType = ElectronicDocumentType.CreditNote;
         await db.SaveChangesAsync();
@@ -90,6 +95,7 @@ public sealed class ElectronicDocumentPurchaseLinkServiceTests
     public async Task Link_RepeatedWithSameIds_IsIdempotentAndCreatesNoEconomicRows()
     {
         await using var db = CreateDb();
+        await using var inMemoryCleanup = new InMemoryTestDatabaseCleanup(db);
         var (document, purchase) = await SeedAsync(db);
         var service = new ElectronicDocumentPurchaseLinkService(db);
 
@@ -109,6 +115,7 @@ public sealed class ElectronicDocumentPurchaseLinkServiceTests
     public async Task Link_AlreadyLinkedDocument_CannotChangeToAnotherPurchase()
     {
         await using var db = CreateDb();
+        await using var inMemoryCleanup = new InMemoryTestDatabaseCleanup(db);
         var (document, purchase) = await SeedAsync(db);
         var secondPurchase = new Purchase
         {
@@ -139,6 +146,7 @@ public sealed class ElectronicDocumentPurchaseLinkServiceTests
         ElectronicDocumentType type)
     {
         await using var db = CreateDb();
+        await using var inMemoryCleanup = new InMemoryTestDatabaseCleanup(db);
         var (document, purchase) = await SeedAsync(db);
         document.DocumentType = type;
         await db.SaveChangesAsync();
@@ -157,6 +165,7 @@ public sealed class ElectronicDocumentPurchaseLinkServiceTests
     public async Task Link_DoesNotAlterOriginalPurchaseOrFiscalValues()
     {
         await using var db = CreateDb();
+        await using var inMemoryCleanup = new InMemoryTestDatabaseCleanup(db);
         var (document, purchase) = await SeedAsync(db);
         document.TotalDocument = 130m;
         purchase.Notes = "Compra original";

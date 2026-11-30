@@ -24,6 +24,7 @@ public sealed class ReceivedDocumentInboxFiscalAcceptanceTests
     public async Task Stage_SupportedFiscalType_IsPendingReview(HaciendaXmlDocumentKind kind)
     {
         await using var fixture = new Fixture(kind);
+        await using var inMemoryCleanup = new InMemoryTestDatabaseCleanup(fixture.Db);
         var item = await fixture.Inbox.StageAsync([1, 2, 3], "fiscal.xml", "Upload", default);
         Assert.Equal(ReceivedDocumentInboxStatus.PendingReview, item.Status);
         Assert.Equal(kind.ToString(), item.DocumentKind);
@@ -37,6 +38,7 @@ public sealed class ReceivedDocumentInboxFiscalAcceptanceTests
     public async Task Accept_Receipt_ImportsOnlyFiscalEvidence()
     {
         await using var fixture = new Fixture(HaciendaXmlDocumentKind.ReciboElectronicoPago);
+        await using var inMemoryCleanup = new InMemoryTestDatabaseCleanup(fixture.Db);
         fixture.Db.Users.Add(new ApplicationUser
         {
             Id = "tester", UserName = "tester@example.com", NormalizedUserName = "TESTER@EXAMPLE.COM",
@@ -60,6 +62,7 @@ public sealed class ReceivedDocumentInboxFiscalAcceptanceTests
     {
         await using var fixture = new Fixture(HaciendaXmlDocumentKind.FacturaElectronicaExportacion,
             receiver: new ParsedHaciendaParty("Other", "02", "3101999999", "", ""));
+        await using var inMemoryCleanup = new InMemoryTestDatabaseCleanup(fixture.Db);
         await Assert.ThrowsAsync<ReceivedDocumentInboxException>(() =>
             fixture.Inbox.StageAsync([1], "other.xml", "Upload", default));
     }

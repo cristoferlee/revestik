@@ -2,16 +2,27 @@
 @page "/en/finishes/{Slug}"
 @page "/de/oberflaechen/{Slug}"
 @using Revestik.Public.Services
+@using Revestik.Public.Hosting
+@using Microsoft.AspNetCore.Http
 @inject PublicCatalogReader Catalog
 @inject NavigationManager Navigation
 
-<PageTitle>@(Product?.Text(Lang)?.SeoTitle ?? Product?.Text(Lang)?.Name ?? "Producto no disponible | REVESTIK")</PageTitle>
+@{
+    var metadata = PublicSeoMetadata.Product(Product, Lang);
+}
+<PageTitle>@metadata.Title</PageTitle>
 <HeadContent>
   @if (Product is not null)
   {
-    <meta name="description" content="@(Product.Text(Lang)?.SeoDescription ?? Product.Text(Lang)?.Description)" />
+    <meta name="description" content="@metadata.Description" />
   }
-  <meta name="robots" content="noindex,follow" />
+    <PublicSeoLinks
+        Title="@metadata.Title"
+        Description="@metadata.Description"
+        ImagePath="@PublicSeoMetadata.ProductImage(Product)"
+        StructuredProduct="@Product"
+        Verified="@(!Error && Product is { IsPublished: true } && Product.Slug == Slug)"
+        AvailableLanguages="@PublicSeoLanguages.ForProduct(Product)" />
 </HeadContent>
 <main id="main" class="subpage catalog-page">
   <div class="subpage-inner catalog-product-detail" data-editor-product-id="@(Product?.Id)">
@@ -34,9 +45,9 @@
         {
           <button type="button" class="catalog-gallery-photo public-photo-trigger" data-public-image data-gallery="@Product.Slug"
                   data-full-src="@($"/media/catalog/{photo.Id}")"
-                  data-image-label="@(Product.ImageAlt(photo,Lang) ?? Product.Text(Lang)?.Name ?? Product.Slug)"
+                  data-image-label="@(PublicImageText.ForProduct(Product, photo, Lang))"
                   aria-haspopup="dialog" aria-label="@L("Ampliar fotografía", "Enlarge photo", "Foto vergrößern")">
-            <img src="@($"/media/catalog/{photo.Id}")" alt="@(Product.ImageAlt(photo,Lang) ?? Product.Text(Lang)?.Name ?? Product.Slug)" loading="@(photo.Role == "ProductCover" ? "eager" : "lazy")" width="1000" height="750" />
+            <img src="@($"/media/catalog/{photo.Id}")" alt="@(PublicImageText.ForProduct(Product, photo, Lang))" loading="@(photo.Role == "ProductCover" ? "eager" : "lazy")" width="1000" height="750" />
             <span class="public-photo-zoom" aria-hidden="true">&#x2922;</span>
           </button>
         }
@@ -59,6 +70,9 @@
 
 @code {
   [Parameter] public string Slug { get; set; } = "";
+  [CascadingParameter]
+  private HttpContext? RequestContext { get; set; }
+
   private ProductDto? Product;
   private bool Error;
   private string Lang => Locale.FromUri(Navigation.Uri);
@@ -68,5 +82,14 @@
     try { Product = await Catalog.Product(Slug); Error = false; }
     catch (HttpRequestException) { Error = true; }
     catch (TaskCanceledException) { Error = true; }
+    finally
+    {
+        if (Error)
+            PublicSeoResponse.ApplyError(
+                RequestContext, unavailable: true);
+        else if (Product is null)
+            PublicSeoResponse.ApplyError(
+                RequestContext, unavailable: false);
+    }
   }
 }

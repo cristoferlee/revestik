@@ -12,6 +12,7 @@ public sealed class InventorySummaryTests
     public async Task GetSummary_ReturnsStockStatusCounts()
     {
         await using var db = CreateDbContext();
+        await using var databaseCleanup = new InMemoryTestDatabaseCleanup(db);
 
         var products = await SeedProductsAsync(db);
 
@@ -30,6 +31,7 @@ public sealed class InventorySummaryTests
     public async Task GetSummary_UsesHistoricalFifoLayerCosts()
     {
         await using var db = CreateDbContext();
+        await using var databaseCleanup = new InMemoryTestDatabaseCleanup(db);
 
         var products = await SeedProductsAsync(db);
 
@@ -59,6 +61,7 @@ public sealed class InventorySummaryTests
     public async Task GetSummary_ReportsUnknownCostSeparately()
     {
         await using var db = CreateDbContext();
+        await using var databaseCleanup = new InMemoryTestDatabaseCleanup(db);
 
         var products = await SeedProductsAsync(db);
 
@@ -90,6 +93,7 @@ public sealed class InventorySummaryTests
     public async Task GetSummary_ExcludesDeletedProductsAndTheirLayers()
     {
         await using var db = CreateDbContext();
+        await using var databaseCleanup = new InMemoryTestDatabaseCleanup(db);
 
         var products = await SeedProductsAsync(db);
         products[0].IsDeleted = true;
@@ -115,6 +119,7 @@ public sealed class InventorySummaryTests
     public async Task GetSummary_EmptyDatabase_ReturnsZeros()
     {
         await using var db = CreateDbContext();
+        await using var databaseCleanup = new InMemoryTestDatabaseCleanup(db);
 
         var summary = await new InventoryService(db).GetSummaryAsync(
             CancellationToken.None);
@@ -126,6 +131,7 @@ public sealed class InventorySummaryTests
     public async Task GetSummary_UsesUnitCostBeforeResolvedCost_AndCountsUnknownProductsOnce()
     {
         await using var db = CreateDbContext();
+        await using var databaseCleanup = new InMemoryTestDatabaseCleanup(db);
         var products = await SeedProductsAsync(db);
 
         await AddLayerAsync(db, products[0], 2m, 100m,
@@ -156,6 +162,7 @@ public sealed class InventorySummaryTests
     public async Task GetSummary_NegativeStockIsNotCountedAsOutOfStock()
     {
         await using var db = CreateDbContext();
+        await using var databaseCleanup = new InMemoryTestDatabaseCleanup(db);
         var products = await SeedProductsAsync(db);
         products[2].StockQuantity = -1m;
         await db.SaveChangesAsync();

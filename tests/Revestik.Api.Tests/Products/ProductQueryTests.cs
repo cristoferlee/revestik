@@ -12,6 +12,7 @@ public sealed class ProductQueryTests
     public async Task GetPage_DefaultOrdering_IsNameAscending()
     {
         await using var db = CreateDbContext();
+        await using var inMemoryCleanup = new InMemoryTestDatabaseCleanup(db);
         await SeedAsync(db);
 
         var service = new ProductService(db);
@@ -32,6 +33,7 @@ public sealed class ProductQueryTests
     public async Task GetPage_SortsByStockDescending()
     {
         await using var db = CreateDbContext();
+        await using var inMemoryCleanup = new InMemoryTestDatabaseCleanup(db);
         await SeedAsync(db);
 
         var service = new ProductService(db);
@@ -54,6 +56,7 @@ public sealed class ProductQueryTests
     public async Task GetPage_SearchByCabysAndStockFilter_Combine()
     {
         await using var db = CreateDbContext();
+        await using var inMemoryCleanup = new InMemoryTestDatabaseCleanup(db);
         await SeedAsync(db);
 
         var service = new ProductService(db);
@@ -75,6 +78,7 @@ public sealed class ProductQueryTests
     public async Task GetPage_PaginatesAfterOrdering()
     {
         await using var db = CreateDbContext();
+        await using var inMemoryCleanup = new InMemoryTestDatabaseCleanup(db);
         await SeedAsync(db);
 
         var service = new ProductService(db);

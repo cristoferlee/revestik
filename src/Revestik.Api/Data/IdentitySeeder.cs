@@ -1,4 +1,5 @@
 using Microsoft.AspNetCore.Identity;
+using Microsoft.EntityFrameworkCore;
 using Revestik.Api.Authorization;
 
 namespace Revestik.Api.Data;
@@ -13,6 +14,35 @@ public static class IdentitySeeder
         var roleManager =
             scope.ServiceProvider.GetRequiredService<
                 RoleManager<IdentityRole>>();
+
+        // Use a single read for the common, already-provisioned case.
+        // Keep RoleManager's original repair path for missing or obsolete roles.
+        if (roleManager.SupportsQueryableRoles)
+        {
+            var required = RoleNames.All.Append(RoleNames.PublicCustomer)
+                .Select(name => roleManager.NormalizeKey(name)).ToArray();
+            var obsolete = RoleNames.Obsolete
+                .Select(name => roleManager.NormalizeKey(name)).ToArray();
+            var relevant = required.Concat(obsolete).ToArray();
+
+            if (relevant.All(name => !string.IsNullOrEmpty(name)))
+            {
+                var existing = await roleManager.Roles.AsNoTracking()
+                    .Where(role => relevant.Contains(role.NormalizedName))
+                    .Select(role => role.NormalizedName)
+                    .ToListAsync();
+
+                // Require exact normalized matches and no extra matching rows.
+                // Collation-equivalent but noncanonical names fall back to
+                // RoleManager rather than changing its lookup semantics.
+                if (existing.Count == required.Length &&
+                    required.All(name => existing.Contains(name, StringComparer.Ordinal)) &&
+                    !obsolete.Any(name => existing.Contains(name, StringComparer.Ordinal)))
+                {
+                    return;
+                }
+            }
+        }
 
         foreach (var roleName in RoleNames.Obsolete)
         {

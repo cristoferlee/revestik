@@ -13,6 +13,7 @@ public sealed class BankVoucherReviewServiceTests
     public async Task GetAsync_FindsCompatibleElectronicDocumentCandidate()
     {
         await using var db = CreateDb();
+        await using var inMemoryCleanup = new InMemoryTestDatabaseCleanup(db);
 
         var category = CreateExpenseCategory();
         db.ElectronicDocumentCategories.Add(category);
@@ -52,6 +53,7 @@ public sealed class BankVoucherReviewServiceTests
     public async Task GetAsync_AcceptedVoucherWithLateCandidate_ReturnsToNeedsReview()
     {
         await using var db = CreateDb();
+        await using var inMemoryCleanup = new InMemoryTestDatabaseCleanup(db);
 
         db.ElectronicDocuments.Add(
             CreateDocument(
@@ -92,6 +94,7 @@ public sealed class BankVoucherReviewServiceTests
     public async Task GetAsync_StatusFilter_ReturnsOnlyRequestedStatus()
     {
         await using var db = CreateDb();
+        await using var inMemoryCleanup = new InMemoryTestDatabaseCleanup(db);
 
         db.BankVouchers.AddRange(
             CreateVoucher(BankVoucherStatus.NeedsReview),
@@ -118,6 +121,7 @@ public sealed class BankVoucherReviewServiceTests
     public async Task GetAsync_History_ExcludesNeedsReview()
     {
         await using var db = CreateDb();
+        await using var inMemoryCleanup = new InMemoryTestDatabaseCleanup(db);
 
         db.BankVouchers.AddRange(
             CreateVoucher(BankVoucherStatus.NeedsReview),
@@ -148,6 +152,7 @@ public sealed class BankVoucherReviewServiceTests
     public async Task GetAsync_PaginatesTenItems()
     {
         await using var db = CreateDb();
+        await using var inMemoryCleanup = new InMemoryTestDatabaseCleanup(db);
 
         for (var index = 0; index < 12; index++)
         {
@@ -191,6 +196,7 @@ public sealed class BankVoucherReviewServiceTests
     public async Task MatchAsync_ValidCandidate_LinksAndMarksMatched()
     {
         await using var db = CreateDb();
+        await using var inMemoryCleanup = new InMemoryTestDatabaseCleanup(db);
 
         var document = CreateDocument(
             "IKAMI HOME",
@@ -226,6 +232,7 @@ public sealed class BankVoucherReviewServiceTests
     public async Task MatchAsync_IncompatibleDocument_DoesNotLink()
     {
         await using var db = CreateDb();
+        await using var inMemoryCleanup = new InMemoryTestDatabaseCleanup(db);
 
         var document = CreateDocument(
             "OTRO COMERCIO",
@@ -259,6 +266,7 @@ public sealed class BankVoucherReviewServiceTests
     public async Task GetAsync_KnownSupplierWithoutInvoice_MarksMerchantKnown()
     {
         await using var db = CreateDb();
+        await using var inMemoryCleanup = new InMemoryTestDatabaseCleanup(db);
 
         db.Suppliers.Add(
             new Supplier

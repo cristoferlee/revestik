@@ -18,6 +18,7 @@ public sealed class FiscalReferenceExceptionalLinkTests
     public async Task AuthorizedDateMismatch_LinksWithoutApprovalOrEconomicChanges()
     {
         await using var db = CreateDb();
+        await using var inMemoryCleanup = new InMemoryTestDatabaseCleanup(db);
         var (note, original, reference) = Seed(db);
         Authorize(db, reference, original);
         var total = note.TotalDocument;
@@ -36,6 +37,7 @@ public sealed class FiscalReferenceExceptionalLinkTests
     public async Task DateMismatchWithoutAuthorization_IsRejected()
     {
         await using var db = CreateDb();
+        await using var inMemoryCleanup = new InMemoryTestDatabaseCleanup(db);
         var (_, original, reference) = Seed(db);
         await Assert.ThrowsAsync<InvalidOperationException>(() =>
             new ElectronicDocumentReferenceLinkService(db).LinkAsync(reference.Id, original.Id));
@@ -46,6 +48,7 @@ public sealed class FiscalReferenceExceptionalLinkTests
     public async Task AuthorizedDateMismatchButCurrencyChanged_IsRejected()
     {
         await using var db = CreateDb();
+        await using var inMemoryCleanup = new InMemoryTestDatabaseCleanup(db);
         var (_, original, reference) = Seed(db);
         Authorize(db, reference, original);
         original.CurrencyCode = "USD";
@@ -59,6 +62,7 @@ public sealed class FiscalReferenceExceptionalLinkTests
     public async Task AuthorizedDateMismatchButIssuerChanged_IsRejected()
     {
         await using var db = CreateDb();
+        await using var inMemoryCleanup = new InMemoryTestDatabaseCleanup(db);
         var (_, original, reference) = Seed(db);
         Authorize(db, reference, original);
         original.IssuerIdentification = "999999999";
@@ -72,6 +76,7 @@ public sealed class FiscalReferenceExceptionalLinkTests
     public async Task AuthorizationForDifferentOriginal_IsRejected()
     {
         await using var db = CreateDb();
+        await using var inMemoryCleanup = new InMemoryTestDatabaseCleanup(db);
         var (_, original, reference) = Seed(db);
         var other = NewDocument(3, ElectronicDocumentType.Invoice,
             "50602102600310115777600500001010000051684120639724");
@@ -87,6 +92,7 @@ public sealed class FiscalReferenceExceptionalLinkTests
     public async Task AuthorizationDoesNotPermitConsecutiveNumberInsteadOfExactClave()
     {
         await using var db = CreateDb();
+        await using var inMemoryCleanup = new InMemoryTestDatabaseCleanup(db);
         var (_, original, reference) = Seed(db);
         Authorize(db, reference, original);
         reference.ReferenceNumber = original.NumeroConsecutivo;
@@ -100,6 +106,7 @@ public sealed class FiscalReferenceExceptionalLinkTests
     public async Task ApprovedNoteCannotLinkEvenWithAuthorization()
     {
         await using var db = CreateDb();
+        await using var inMemoryCleanup = new InMemoryTestDatabaseCleanup(db);
         var (note, original, reference) = Seed(db);
         Authorize(db, reference, original);
         note.AdjustmentStatus = ElectronicDocumentAdjustmentStatus.Approved;

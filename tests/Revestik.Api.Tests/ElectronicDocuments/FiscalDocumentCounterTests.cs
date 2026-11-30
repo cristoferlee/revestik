@@ -12,6 +12,7 @@ public sealed class FiscalDocumentCounterTests
     public async Task Counter_UsesSignedNotesAndRetainsUnapprovedNotesAsExcluded()
     {
         await using var db = CreateDb();
+        await using var inMemoryCleanup = new InMemoryTestDatabaseCleanup(db);
         db.ElectronicDocuments.AddRange(
             Document(1, ElectronicDocumentType.Invoice, 37100m),
             Document(2, ElectronicDocumentType.CreditNote, 37100m,
@@ -36,6 +37,7 @@ public sealed class FiscalDocumentCounterTests
     public async Task Counter_DistinguishesOriginalCalendarDateAndCurrencies()
     {
         await using var db = CreateDb();
+        await using var inMemoryCleanup = new InMemoryTestDatabaseCleanup(db);
         var crc = Document(1, ElectronicDocumentType.Invoice, 50m);
         crc.FechaEmision = new DateTimeOffset(2026, 10, 1, 0, 10, 0, TimeSpan.FromHours(-6));
         var usd = Document(2, ElectronicDocumentType.Invoice, 20m);
@@ -55,6 +57,7 @@ public sealed class FiscalDocumentCounterTests
     public async Task Counter_PreservesCalendarDayAcrossExtremeOffsetsAndExcludesAdjacentDays()
     {
         await using var db = CreateDb();
+        await using var inMemoryCleanup = new InMemoryTestDatabaseCleanup(db);
         var beginning = Document(1, ElectronicDocumentType.Invoice, 11m);
         beginning.FechaEmision = new DateTimeOffset(2026, 10, 1, 0, 0, 0, TimeSpan.FromHours(14));
         var ending = Document(2, ElectronicDocumentType.Invoice, 13m);
@@ -81,6 +84,7 @@ public sealed class FiscalDocumentCounterTests
     public async Task Counter_UnboundedRangeStillIncludesAllDocumentDates()
     {
         await using var db = CreateDb();
+        await using var inMemoryCleanup = new InMemoryTestDatabaseCleanup(db);
         var old = Document(1, ElectronicDocumentType.Invoice, 40m);
         old.FechaEmision = new DateTimeOffset(2024, 1, 1, 0, 0, 0, TimeSpan.FromHours(14));
         var recent = Document(2, ElectronicDocumentType.Invoice, 60m);

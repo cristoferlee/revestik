@@ -14,6 +14,7 @@ public sealed class ElectronicDocumentImportServiceTests
     public async Task ImportInvoice_CreatesActiveSupplierAndPendingDocument()
     {
         await using var db = CreateDb();
+        await using var inMemoryCleanup = new InMemoryTestDatabaseCleanup(db);
         await SeedUserAsync(db);
         var service = CreateService(db);
 
@@ -35,6 +36,7 @@ public sealed class ElectronicDocumentImportServiceTests
     public async Task ImportHaciendaResponseBeforeInvoice_LinksWhenInvoiceArrives()
     {
         await using var db = CreateDb();
+        await using var inMemoryCleanup = new InMemoryTestDatabaseCleanup(db);
         await SeedUserAsync(db);
         var service = CreateService(db);
 
@@ -49,6 +51,7 @@ public sealed class ElectronicDocumentImportServiceTests
     public async Task ImportInvoice_WithWrongReceiver_RejectsWithoutPersistence()
     {
         await using var db = CreateDb();
+        await using var inMemoryCleanup = new InMemoryTestDatabaseCleanup(db);
         await SeedUserAsync(db);
         var service = CreateService(db);
         var xml = InvoiceXml.Replace("3102959852", "3100000000", StringComparison.Ordinal);
