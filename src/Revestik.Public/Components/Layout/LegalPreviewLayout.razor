@@ -1,18 +1,32 @@
 @inherits LayoutComponentBase
 @layout PublicLayout
 @using Microsoft.Extensions.Hosting
+@using Microsoft.Extensions.Configuration
 @inject IHostEnvironment HostEnvironment
+@inject IConfiguration Configuration
 @inject NavigationManager Navigation
 
-@if (HostEnvironment.IsDevelopment())
+@if (CanRender)
 {
     @Body
 }
 
 @code {
-    protected override void OnInitialized()
+    private bool IsLegalDocument =>
+        new Uri(Navigation.Uri).AbsolutePath.TrimEnd('/') is
+            "/es/aviso-legal" or
+            "/es/privacidad" or
+            "/es/cookies-y-almacenamiento" or
+            "/es/terminos-de-uso";
+
+    private bool CanRender =>
+        HostEnvironment.IsDevelopment() ||
+        (IsLegalDocument &&
+         Configuration.GetValue<bool>("PublicSite:LegalPagesEnabled"));
+
+    protected override void OnParametersSet()
     {
-        if (!HostEnvironment.IsDevelopment())
+        if (!CanRender)
             Navigation.NotFound();
     }
 }

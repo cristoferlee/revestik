@@ -2,6 +2,7 @@
 @using Microsoft.Extensions.Hosting
 @inject NavigationManager Navigation
 @inject IHostEnvironment HostEnvironment
+@inject Microsoft.Extensions.Configuration.IConfiguration Configuration
 @{
     var lang = Locale.FromUri(Navigation.Uri);
     var t = Locale.Get(lang);
@@ -173,7 +174,7 @@ else
             </div>
             <div class="footer-legal">
                 <h2>@t.FooterLegal</h2>
-                @if (HostEnvironment.IsDevelopment())
+                @if (HostEnvironment.IsDevelopment() || Configuration.GetValue<bool>("PublicSite:LegalPagesEnabled"))
                 {
                     <nav aria-label="@t.FooterLegal">
                         @if (lang != "es")
