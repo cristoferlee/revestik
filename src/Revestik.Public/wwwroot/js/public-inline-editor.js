@@ -1,6 +1,8 @@
 // Only imported by the authenticated Inline Server editor island.
 // Privileged requests reuse the existing same-origin Identity + CSRF API.
 let controls = [];
+const solutionApplicationKeys = ['interior-flooring', 'exterior-flooring', 'walls-facades', 'kitchen-furniture', 'stone-surfaces'];
+const solutionSectionKeys = ['hero', 'approach', 'applications', ...solutionApplicationKeys, 'cta'];
 
 async function authorizedRequest(path, options = {}) {
     const response = await fetch(path, {
@@ -87,7 +89,7 @@ function addHomeSectionControls(dotnet) {
     }
 }
 
-// Exactly seven fixed sections. Reuse the existing controls and Blazor modal;
+// Nine fixed sections. Reuse the existing controls and Blazor modal;
 // never connect the page to Home's "solutions" section or endpoints.
 function addSolutionsControls(dotnet) {
     const edit = (target, label, key, field) =>
@@ -104,20 +106,22 @@ function addSolutionsControls(dotnet) {
     for (const [selector, key, eyebrow, title, description] of sections) {
         const section = page.querySelector(selector);
         if (!section) continue;
+        // Resolve the description before inserting the title button: the CTA uses h2 + p.
+        const text = !description ? null : description === '> p'
+            ? page.querySelector('.editorial-intro > p') : section.querySelector(description);
         edit(section.querySelector(eyebrow), 'Editar etiqueta', key, 'eyebrow');
         edit(section.querySelector(title), 'Editar título', key, 'title');
-        if (description) {
-            const text = description === '> p' ? page.querySelector('.editorial-intro > p') : section.querySelector(description);
-            edit(text, 'Editar descripción', key, 'description');
-        }
+        if (description) edit(text, 'Editar descripción', key, 'description');
     }
     // Keep this photo action on the visible hero copy even when the artwork is hidden on mobile.
     edit(page.querySelector('.editorial-hero-copy .hero-actions'), 'Cambiar fotografía', 'hero', 'image');
-    const applicationKeys = ['interior-flooring', 'exterior-flooring', 'walls-facades'];
-    for (const [index, row] of Array.from(page.querySelectorAll('.editorial-rows .editorial-row')).entries()) {
-        if (index >= applicationKeys.length) break;
-        edit(row.querySelector('h3'), 'Editar título', applicationKeys[index], 'title');
-        edit(row.querySelector('p'), 'Editar descripción', applicationKeys[index], 'description');
+    const seen = new Set();
+    for (const row of page.querySelectorAll('.editorial-rows .editorial-row[data-solution-key]')) {
+        const key = row.dataset.solutionKey;
+        if (!solutionApplicationKeys.includes(key) || seen.has(key)) continue;
+        seen.add(key);
+        edit(row.querySelector('h3'), 'Editar título', key, 'title');
+        edit(row.querySelector('p'), 'Editar descripción', key, 'description');
     }
 }
 
@@ -227,7 +231,7 @@ export async function saveSection(key, data) {
 }
 
 export async function saveSolutionsSection(key, data) {
-    if (!['hero', 'approach', 'applications', 'interior-flooring', 'exterior-flooring', 'walls-facades', 'cta'].includes(key))
+    if (!solutionSectionKeys.includes(key))
         throw new Error('Invalid Solutions section');
     await authorizedRequest(`/api/admin/public-site/solutions-sections/${key}`, {
         method: 'PUT',

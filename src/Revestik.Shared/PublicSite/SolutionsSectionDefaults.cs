@@ -1,18 +1,21 @@
 namespace Revestik.Shared.PublicSite;
 
 /// <summary>
-/// Exact editorial copy previously rendered by Solutions.razor, including all three
-/// languages. These values are used until a section receives its first SQL write.
+/// Editorial copy for the public Solutions page, including all three languages.
+/// These values are used until a section receives its first SQL write.
 /// </summary>
 public static class SolutionsSectionDefaults
 {
     public static readonly string[] Keys =
     [
         "hero", "approach", "applications", "interior-flooring",
-        "exterior-flooring", "walls-facades", "cta"
+        "exterior-flooring", "walls-facades", "kitchen-furniture", "stone-surfaces", "cta"
     ];
 
     public static bool IsKnown(string key) => Keys.Contains(key, StringComparer.Ordinal);
+
+    public static bool IsApplication(string key) => key is
+        "interior-flooring" or "exterior-flooring" or "walls-facades" or "kitchen-furniture" or "stone-surfaces";
 
     public static bool AllowsField(string key, string field) =>
         IsKnown(key) && ((key == "hero" && field == "image") || field is "title" or "description" ||
@@ -29,7 +32,7 @@ public static class SolutionsSectionDefaults
         if (copy.Eyebrow is null || copy.Title is null || copy.Description is null ||
             copy.Eyebrow.Length > 90 || copy.Title.Length > 180 || copy.Description.Length > 1000)
             return false;
-        if (key is "interior-flooring" or "exterior-flooring" or "walls-facades")
+        if (IsApplication(key))
         {
             if (copy.Eyebrow.Length != 0 || copy.Description.Length > 500) return false;
         }
@@ -138,6 +141,36 @@ public static class SolutionsSectionDefaults
         {
             Title = "Paredes y fachadas",
             Description = "Revestimientos y materiales que aportan carácter a muros, zonas húmedas y superficies verticales."
+        },
+        ("kitchen-furniture", "en") => new()
+        {
+            Title = "Kitchen furniture",
+            Description = "Explore cabinetry, layouts and finishes for kitchens, islands and storage areas, with the use and character of each space in mind."
+        },
+        ("kitchen-furniture", "de") => new()
+        {
+            Title = "Küchenmöbel",
+            Description = "Entdecken Sie Möbel, Raumaufteilungen und Oberflächen für Küchen, Kochinseln und Stauraum, passend zur Nutzung und zum Charakter des Raumes."
+        },
+        ("kitchen-furniture", _) => new()
+        {
+            Title = "Muebles de cocina",
+            Description = "Explorá opciones de mobiliario, distribución y acabados para cocinas, islas y áreas de almacenamiento, según el uso y la identidad de cada espacio."
+        },
+        ("stone-surfaces", "en") => new()
+        {
+            Title = "Countertops and stone surfaces",
+            Description = "Explore granite, marble, quartz and other surfaces for kitchen countertops, bathrooms and architectural projects. Compare appearance, intended use and maintenance requirements."
+        },
+        ("stone-surfaces", "de") => new()
+        {
+            Title = "Arbeitsplatten und Steinoberflächen",
+            Description = "Entdecken Sie Granit, Marmor, Quarz und weitere Oberflächen für Küchenarbeitsplatten, Bäder und Architekturprojekte. Vergleichen Sie Optik, Einsatzbereich und Pflegeanforderungen."
+        },
+        ("stone-surfaces", _) => new()
+        {
+            Title = "Sobres y superficies de piedra",
+            Description = "Explorá granito, mármol, cuarzo y otras superficies para sobres de cocina, baños y proyectos arquitectónicos. Compará apariencia, uso y requisitos de mantenimiento."
         },
         ("cta", "en") => new()
         {

@@ -83,44 +83,7 @@
 
     <div class="subpage-inner finishes-content" id="catalog-results">
         <div class="finishes-layout">
-            <aside class="finishes-sidebar" aria-label="@L("Filtrar acabados", "Filter finishes", "Oberflächen filtern")">
-                <h2>@L("Categorías", "Categories", "Kategorien")</h2>
-                @if (!Error)
-                {
-                    <nav class="finishes-category-list" aria-label="@L("Categorías de productos", "Product categories", "Produktkategorien")">
-                        <a class="finishes-filter @(CategoryId is null ? "is-selected" : null)"
-                           href="@FilterUrl(null, null)" aria-current="@(CategoryId is null ? "true" : null)">
-                            @L("Todas las categorías", "All categories", "Alle Kategorien")
-                        </a>
-                        @foreach (var category in Categories)
-                        {
-                            <a class="finishes-filter @(CategoryId == category.Id ? "is-selected" : null)"
-                               href="@FilterUrl(category.Id, null)" aria-current="@(CategoryId == category.Id ? "true" : null)">
-                                @category.Name(Lang)
-                            </a>
-                        }
-                    </nav>
-                    @if (SelectedCategory is not null && Subcategories.Count > 0)
-                    {
-                        <h3>@L("Subcategorías", "Subcategories", "Unterkategorien")</h3>
-                        <nav class="finishes-category-list" aria-label="@L("Subcategorías de productos", "Product subcategories", "Produktunterkategorien")">
-                            <a class="finishes-filter @(SubcategoryId is null ? "is-selected" : null)"
-                               href="@FilterUrl(CategoryId, null)" aria-current="@(SubcategoryId is null ? "true" : null)">
-                                @L("Todas", "All", "Alle")
-                            </a>
-                            @foreach (var subcategory in Subcategories)
-                            {
-                                <a class="finishes-filter @(SubcategoryId == subcategory.Id ? "is-selected" : null)"
-                                   href="@FilterUrl(CategoryId, subcategory.Id)" aria-current="@(SubcategoryId == subcategory.Id ? "true" : null)">
-                                    @subcategory.Name(Lang)
-                                </a>
-                            }
-                        </nav>
-                    }
-                }
-            </aside>
-
-            <section class="finishes-results" aria-labelledby="finishes-results-title">
+            <div class="finishes-toolbar">
                 <div class="finishes-results-heading">
                     <h2 id="finishes-results-title">@L("Nuestros productos", "Our products", "Unsere Produkte")</h2>
                     @if (!Error)
@@ -142,6 +105,84 @@
                     </label>
                     <button type="submit">@L("Buscar", "Search", "Suchen")</button>
                 </form>
+                @if (HasFilters)
+                {
+                    <div class="finishes-active-filters" role="group" aria-label="@L("Filtros activos", "Active filters", "Aktive Filter")">
+                        @if (CategoryId.HasValue)
+                        {
+                            var categoryName = SelectedCategory?.Name(Lang) ?? L("Categoría", "Category", "Kategorie");
+                            <a class="finishes-filter-chip" href="@FilterUrl(null, null)"
+                               aria-label="@L($"Quitar categoría {categoryName} y sus subcategorías", $"Remove category {categoryName} and its subcategories", $"Kategorie {categoryName} und Unterkategorien entfernen")">
+                                <span>@categoryName</span><span aria-hidden="true">×</span>
+                            </a>
+                        }
+                        @if (SubcategoryId.HasValue)
+                        {
+                            var subcategoryName = Subcategories.FirstOrDefault(x => x.Id == SubcategoryId)?.Name(Lang) ?? L("Subcategoría", "Subcategory", "Unterkategorie");
+                            <a class="finishes-filter-chip" href="@FilterUrl(CategoryId, null)"
+                               aria-label="@L($"Quitar subcategoría {subcategoryName}", $"Remove subcategory {subcategoryName}", $"Unterkategorie {subcategoryName} entfernen")">
+                                <span>@subcategoryName</span><span aria-hidden="true">×</span>
+                            </a>
+                        }
+                        @if (!string.IsNullOrWhiteSpace(Search))
+                        {
+                            <a class="finishes-filter-chip" href="@FilterUrl(CategoryId, SubcategoryId, null)"
+                               aria-label="@L($"Quitar búsqueda {Search}", $"Remove search {Search}", $"Suche {Search} entfernen")">
+                                <span>@Search</span><span aria-hidden="true">×</span>
+                            </a>
+                        }
+                        <a class="finishes-clear-filters" href="@SiteLinks.Path(Lang, 2)">@L("Limpiar filtros", "Clear filters", "Filter zurücksetzen")</a>
+                    </div>
+                }
+            </div>
+            <aside class="finishes-sidebar" aria-label="@L("Filtrar acabados", "Filter finishes", "Oberflächen filtern")">
+                <details class="finishes-filter-panel" open>
+                    <summary class="finishes-filter-summary">
+                        <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true" focusable="false">
+                            <path d="M4 6h16M4 12h16M4 18h16"/><circle cx="9" cy="6" r="2" fill="currentColor"/><circle cx="15" cy="12" r="2" fill="currentColor"/><circle cx="9" cy="18" r="2" fill="currentColor"/>
+                        </svg>
+                        <span>@L("Categorías y filtros", "Categories and filters", "Kategorien und Filter")</span>
+                        <svg class="finishes-filter-chevron" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" focusable="false"><path d="m6 9 6 6 6-6"/></svg>
+                    </summary>
+                    <div class="finishes-filter-body">
+                        <h2 class="finishes-filter-heading">@L("Categorías", "Categories", "Kategorien")</h2>
+                        @if (!Error)
+                        {
+                            <nav class="finishes-category-list" aria-label="@L("Categorías de productos", "Product categories", "Produktkategorien")">
+                                <a class="finishes-filter @(CategoryId is null ? "is-selected" : null)"
+                                   href="@FilterUrl(null, null)" aria-current="@(CategoryId is null ? "true" : null)">
+                                    @L("Todas las categorías", "All categories", "Alle Kategorien")
+                                </a>
+                                @foreach (var category in Categories)
+                                {
+                                    <a class="finishes-filter @(CategoryId == category.Id ? "is-selected" : null)"
+                                       href="@FilterUrl(category.Id, null)" aria-current="@(CategoryId == category.Id ? "true" : null)">
+                                        @category.Name(Lang)
+                                    </a>
+                                }
+                            </nav>
+                            @if (SelectedCategory is not null && Subcategories.Count > 0)
+                            {
+                                <h3>@L("Subcategorías", "Subcategories", "Unterkategorien")</h3>
+                                <nav class="finishes-category-list" aria-label="@L("Subcategorías de productos", "Product subcategories", "Produktunterkategorien")">
+                                    <a class="finishes-filter @(SubcategoryId is null ? "is-selected" : null)"
+                                       href="@FilterUrl(CategoryId, null)" aria-current="@(SubcategoryId is null ? "true" : null)">
+                                        @L("Todas", "All", "Alle")
+                                    </a>
+                                    @foreach (var subcategory in Subcategories)
+                                    {
+                                        <a class="finishes-filter @(SubcategoryId == subcategory.Id ? "is-selected" : null)"
+                                           href="@FilterUrl(CategoryId, subcategory.Id)" aria-current="@(SubcategoryId == subcategory.Id ? "true" : null)">
+                                            @subcategory.Name(Lang)
+                                        </a>
+                                    }
+                                </nav>
+                            }
+                        }
+                    </div>
+                </details>
+            </aside>
+            <section class="finishes-results" aria-labelledby="finishes-results-title">
                 @if (Error)
                 {
                     <p role="alert">@L("El catálogo no está disponible temporalmente.", "The catalog is temporarily unavailable.", "Der Katalog ist vorübergehend nicht verfügbar.")</p>
@@ -171,14 +212,24 @@
                         {
                             <article class="catalog-card" data-editor-product-id="@product.Id">
                                 <a href="@($"{SiteLinks.Path(Lang, 2)}/{product.Slug}")">
-                                    @if (product.CoverImageId is int imageId)
-                                    {
-                                        <img src="@($"/media/catalog/{imageId}")" alt="@(PublicImageText.ForProduct(product, null, Lang))" loading="lazy" width="720" height="540" />
-                                    }
+                                    <div class="catalog-card-media">
+                                        @if (product.CoverImageId is int imageId)
+                                        {
+                                            <img src="@($"/media/catalog/{imageId}")" alt="@(PublicImageText.ForProduct(product, null, Lang))" loading="lazy" width="720" height="540" decoding="async" />
+                                        }
+                                        <span class="catalog-card-image-fallback" hidden="@(product.CoverImageId is not null)">
+                                            <svg viewBox="0 0 24 24" width="28" height="28" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true" focusable="false">
+                                                <rect x="3" y="3" width="18" height="18" rx="1" />
+                                                <circle cx="9" cy="9" r="2" />
+                                                <path d="m3 17 5-5 4 4 3-3 6 6" />
+                                            </svg>
+                                            <span>@L("Fotografía no disponible", "Photograph unavailable", "Foto nicht verfügbar")</span>
+                                        </span>
+                                    </div>
                                     <div class="catalog-card-copy">
                                         <h3>@(product.Text(Lang)?.Name ?? product.Slug)</h3>
                                         @if (!string.IsNullOrWhiteSpace(product.Brand)) { <p>@product.Brand</p> }
-                                        @if (product.Price is decimal price) { <p>@price.ToString("N2") @product.Currency / @product.SalesUnit</p> }
+                                        @if (product.Price is decimal price) { <p class="catalog-card-price">@price.ToString("N2") @product.Currency / @product.SalesUnit</p> }
                                     </div>
                                 </a>
                                 <button type="button" class="public-cart-quick-add" data-public-cart-add data-public-cart-activate disabled
@@ -191,9 +242,9 @@
                     @if (Products.Total > 12)
                     {
                         <nav class="catalog-pagination" aria-label="@L("Páginas de productos", "Product pages", "Produktseiten")">
-                            @if (CurrentPage > 1) { <a href="@PageUrl(CurrentPage - 1)">← @L("Anterior", "Previous", "Zurück")</a> }
-                            <span>@CurrentPage / @((Products.Total + 11) / 12)</span>
-                            @if (CurrentPage * 12 < Products.Total) { <a href="@PageUrl(CurrentPage + 1)">@L("Siguiente", "Next", "Weiter") →</a> }
+                            @if (CurrentPage > 1) { <a class="catalog-page-prev" href="@PageUrl(CurrentPage - 1)">← @L("Anterior", "Previous", "Zurück")</a> }
+                            <span class="catalog-page-position" aria-current="page"><span class="finishes-screenreader">@L("Página actual: ", "Current page: ", "Aktuelle Seite: ")</span>@CurrentPage / @((Products.Total + 11) / 12)</span>
+                            @if (CurrentPage * 12 < Products.Total) { <a class="catalog-page-next" href="@PageUrl(CurrentPage + 1)">@L("Siguiente", "Next", "Weiter") →</a> }
                         </nav>
                     }
                 }
@@ -222,12 +273,15 @@
     private bool HasFilters => CategoryId.HasValue || SubcategoryId.HasValue || !string.IsNullOrWhiteSpace(Search);
     private string L(string es, string en, string de) => Lang switch { "en" => en, "de" => de, _ => es };
 
-    private string FilterUrl(int? categoryId, int? subcategoryId)
+    private string FilterUrl(int? categoryId, int? subcategoryId) =>
+        FilterUrl(categoryId, subcategoryId, Search);
+
+    private string FilterUrl(int? categoryId, int? subcategoryId, string? search)
     {
         var values = new List<string>();
         if (categoryId.HasValue) values.Add($"categoryId={categoryId.Value}");
         if (subcategoryId.HasValue) values.Add($"subcategoryId={subcategoryId.Value}");
-        if (!string.IsNullOrWhiteSpace(Search)) values.Add($"search={Uri.EscapeDataString(Search)}");
+        if (!string.IsNullOrWhiteSpace(search)) values.Add($"search={Uri.EscapeDataString(search)}");
         return SiteLinks.Path(Lang, 2) + (values.Count == 0 ? "" : "?" + string.Join("&", values));
     }
     private string PageUrl(int page)

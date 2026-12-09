@@ -3857,7 +3857,7 @@ namespace Revestik.Api.Data.Migrations
                         {
                             t.HasCheckConstraint("CK_PublicSolutionsSections_HeroImage", "([ImageStorageKey] IS NULL AND [ImageContentType] IS NULL) OR ([Key] = 'hero' AND [ImageStorageKey] IS NOT NULL AND [ImageContentType] IN ('image/jpeg','image/png','image/webp'))");
 
-                            t.HasCheckConstraint("CK_PublicSolutionsSections_Key", "[Key] IN ('hero','approach','applications','interior-flooring','exterior-flooring','walls-facades','cta')");
+                            t.HasCheckConstraint("CK_PublicSolutionsSections_Key", "[Key] IN ('hero','approach','applications','interior-flooring','exterior-flooring','walls-facades','kitchen-furniture','stone-surfaces','cta')");
                         });
                 });
 

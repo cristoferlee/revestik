@@ -2,7 +2,7 @@
 
 ## Sources of truth
 
-Inspect the current repository, tests, migrations, Git working tree, and deployment evidence before making changes. Source code and verified execution results prevail over outdated checkpoints. Consult `docs/ARCHITECTURE.md`, `docs/BUSINESS_RULES.md`, `docs/SECURITY.md`, `docs/DEVELOPMENT.md`, `docs/OPERATIONS.md`, and accepted ADRs in `docs/adr/`. The historical public-site decisions are recorded in `docs/PUBLIC-WEB-01-MASTER-CHECKPOINT.md`; older status statements in that file may be superseded.
+Inspect the current repository, tests, migrations, Git working tree, and deployment evidence before making changes. Source code and verified execution results prevail over outdated checkpoints. Consult `docs/ARCHITECTURE.md`, `docs/BUSINESS_RULES.md`, `docs/SECURITY.md`, `docs/DEVELOPMENT.md`, `docs/OPERATIONS.md`, and accepted ADRs in `docs/adr/`. The historical public-site decisions are recorded in `docs/PUBLIC-WEB-01-MASTER-CHECKPOINT.md`; older status statements in that file may be superseded. The current local candidate evidence, exact release scope and outstanding production gates are in `docs/FINAL-UX-10-RELEASE-READINESS.md`.
 
 ## Mandatory workflow
 
@@ -32,16 +32,17 @@ The deployment is one host and one main domain, `revestikcr.com`, with administr
 
 The normal current local startup runs **`Revestik.Api` alone**; it serves the administrative WASM client and the public site. Separate development entry points may exist for targeted debugging, but do not instruct contributors to start three processes as the standard workflow. Verify the actual launch profile and Google OAuth callback configuration before providing port-specific instructions.
 
-## Current deployment and product status — 2026-11-26
+## Current local candidate and historical deployment — 2026-12-08
 
-- **Internal administration:** Deployed on Azure Container Apps with Azure SQL Database. The owner confirms `https://revestikcr.com/administracion` works and presents the Google OAuth sign-in flow for unauthenticated visitors. Administrative access and protected operations remain server-authorized.
-- **Public launch gate:** On 2026-11-26 the owner verified that the public root redirects to `/es` and returns HTTP 200. Anonymous reachability is not formal commercial launch approval; indexing and public authentication changes require separate approval.
-- **Public website:** Home, Finishes, products, projects, Solutions, About, Contact, cart and preliminary PDF are implemented in source; final acceptance remains required.
+- **Local candidate:** HEAD and local `origin/main` tracking ref were verified at `9d4757d1d2a5ecca40b12109ff3582ef8a2eb64b`. The approved public redesign was an uncommitted working tree of 37 changed paths before the documentation-only FINAL-UX-10E update. See the release manifest for the final proposed scope; verify it locally before staging.
+- **Public website:** Home, Finishes, product details, Projects, case studies, Solutions, About, Contact, cart and the development registration preview were redesigned and accepted locally. Preserve the public login and administrator-only inline editor; administration UI and business rules were outside the redesign.
+- **Acceptance:** FINAL-UX-10A–10D completed locally: 37/37 source integrity, owner-reported 16/16 manual checks, 21/21 public routes and 6/6 HTTP boundaries, 20/20 warm cache requests without recorded EF commands, 1,718/1,718 Release tests and 9/9 JavaScript scenarios. No new production verification or independent penetration test is implied.
+- **Local schema:** 60 migrations verified on local SQLEXPRESS on 2026-12-05; migrations 59 and 60 were separately authorized locally. No production migration is authorized by this checkpoint.
+- **Last recorded production evidence (2026-11-26):** `ca-revestik-prod--hotfix-sql-68638b8`, source `68638b8118c9583662a85599736031eea080b365`, SQL Standard S0, 58 migrations, ACA 0.5 vCPU / 1 GiB / one replica. Historical evidence only; actual live revision, SKU, traffic, storage and schema must be rechecked before any deployment. Administration was reported operational; public root redirected to `/es` (HTTP 200). Anonymous reachability is not commercial launch approval.
 - **Public catalog boundaries:** Public product records are independent of internal inventory products. Categories, subcategories, and selling units are shared with existing administrative catalog settings. Anonymous catalog reads must obey publication and visibility rules; privileged mutations require Administrator authorization and relevant antiforgery checks.
 - **Visual editing:** The integrated inline editor is the current architecture. The legacy administrative iframe editor and message bridge were retired in commit `9cbd7d4`; the independent PDF preview iframe is not part of that cleanup.
-- **Evidence baseline:** `68638b8118c9583662a85599736031eea080b365`; owner-reported 1,409/1,409 regression and successful CI. See the Azure checkpoint for deployment evidence.
-- **Deployment:** `ca-revestik-prod--hotfix-sql-68638b8`; SQL Standard S0, 58 migrations verified, ACA 0.5 vCPU / 1 GiB / one replica.
-- **Active work:** Follow `docs/ROADMAP.md` and `docs/REVESTIK-FINAL-CLOSURE-PLAN.md`. No persistent publication layer, extra CDN or ACA reduction is planned.
+- **Historical test evidence:** Owner-reported 1,409/1,409 regression and successful CI for `68638b8`; see the Azure checkpoint.
+- **Active work:** FINAL-UX-10E documentation and local manifest acceptance, then separately approved Git synchronization, production readiness, schema/deployment and launch gates. Preserve noindex, sitemap gate and production authentication configuration until explicit approval. No persistent publication layer, additional CDN or ACA reduction is planned.
 
 ## Engineering and security guardrails
 

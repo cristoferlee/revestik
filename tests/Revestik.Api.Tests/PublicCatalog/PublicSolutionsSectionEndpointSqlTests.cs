@@ -192,6 +192,99 @@ public sealed class PublicSolutionsSectionEndpointSqlTests(SqlServerIntegrationT
         Assert.Equal(homeBefore?.ImageStorageKey, homeAfter?.ImageStorageKey);
     }
 
+    [Fact]
+    public async Task ExpandedApplicationsPersistIndependentlyWithCacheInvalidationAndConcurrency()
+    {
+        using var factory = new RevestikWebApplicationFactory("Development", fixture.ConnectionString);
+        using var admin = factory.CreateClient(new WebApplicationFactoryClientOptions
+        {
+            BaseAddress = new Uri("https://localhost"), AllowAutoRedirect = false, HandleCookies = true
+        });
+        using var anonymous = factory.CreateClient(new WebApplicationFactoryClientOptions
+        {
+            BaseAddress = new Uri("https://localhost"), AllowAutoRedirect = false, HandleCookies = false
+        });
+        using var sales = factory.CreateClient(new WebApplicationFactoryClientOptions
+        {
+            BaseAddress = new Uri("https://localhost"), AllowAutoRedirect = false, HandleCookies = false
+        });
+        sales.DefaultRequestHeaders.Add(TestAuthenticationHandler.UserHeaderName, "solutions-expanded-sales");
+        sales.DefaultRequestHeaders.Add(TestAuthenticationHandler.RoleHeaderName, "Sales");
+        admin.DefaultRequestHeaders.Add(TestAuthenticationHandler.UserHeaderName, "solutions-expanded-admin");
+        var csrf = await admin.GetFromJsonAsync<CsrfTokenResponse>("/api/auth/csrf");
+        Assert.NotNull(csrf);
+        Assert.False(string.IsNullOrWhiteSpace(csrf.RequestToken));
+        const string publicUrl = "/api/public/site/solutions-sections";
+        var before = await anonymous.GetFromJsonAsync<List<SolutionsSectionDto>>(publicUrl);
+        Assert.NotNull(before);
+        var expected = new Dictionary<string, SolutionsSectionDto>(StringComparer.Ordinal);
+        var keys = new[] { "kitchen-furniture", "stone-surfaces" };
+
+        foreach (var key in keys)
+        {
+            var current = before.SingleOrDefault(x => x.Key == key) ?? SolutionsSectionDefaults.Create(key);
+            var first = new SolutionsSectionWrite
+            {
+                Version = current.Version,
+                Es = SolutionsSectionDefaults.Copy(key, "es"),
+                En = SolutionsSectionDefaults.Copy(key, "en"),
+                De = SolutionsSectionDefaults.Copy(key, "de")
+            };
+            first.Es.Title += " - SQL test";
+            var path = $"/api/admin/public-site/solutions-sections/{key}";
+            using var unauthenticated = await anonymous.PutAsJsonAsync(path, first);
+            Assert.Equal(HttpStatusCode.Unauthorized, unauthenticated.StatusCode);
+            using var forbidden = await sales.PutAsJsonAsync(path, first);
+            Assert.Equal(HttpStatusCode.Forbidden, forbidden.StatusCode);
+            using var noCsrf = await admin.PutAsJsonAsync(path, first);
+            Assert.Equal(HttpStatusCode.BadRequest, noCsrf.StatusCode);
+
+            var invalidMedia = new SolutionsSectionWrite
+            {
+                Version = current.Version, Es = first.Es.Clone(), ImageToken = new string('a', 32)
+            };
+            using var invalid = await PutWithToken(admin, key, invalidMedia, csrf.RequestToken);
+            Assert.Equal(HttpStatusCode.BadRequest, invalid.StatusCode);
+            using var saved = await PutWithToken(admin, key, first, csrf.RequestToken);
+            Assert.Equal(HttpStatusCode.OK, saved.StatusCode);
+            var row = await saved.Content.ReadFromJsonAsync<SolutionsSectionDto>();
+            Assert.NotNull(row);
+            Assert.NotEqual(current.Version, row.Version);
+            Assert.False(row.HasImage);
+            using var stale = await PutWithToken(admin, key, first, csrf.RequestToken);
+            Assert.Equal(HttpStatusCode.Conflict, stale.StatusCode);
+
+            var updated = new SolutionsSectionWrite
+            {
+                Version = row.Version, Es = first.Es.Clone(), En = first.En!.Clone(), De = first.De!.Clone()
+            };
+            updated.Es.Title += " updated";
+            using var changed = await PutWithToken(admin, key, updated, csrf.RequestToken);
+            Assert.Equal(HttpStatusCode.OK, changed.StatusCode);
+            var latest = await changed.Content.ReadFromJsonAsync<SolutionsSectionDto>();
+            Assert.NotNull(latest);
+            Assert.NotEqual(row.Version, latest.Version);
+            expected.Add(key, latest);
+        }
+
+        var published = await anonymous.GetFromJsonAsync<List<SolutionsSectionDto>>(publicUrl);
+        Assert.NotNull(published);
+        foreach (var (key, row) in expected)
+        {
+            var item = Assert.Single(published, x => x.Key == key);
+            Assert.Equal(row.Version, item.Version);
+            Assert.Equal(row.Es.Title, item.Es.Title);
+            Assert.Equal(row.En!.Title, item.En!.Title);
+            Assert.Equal(row.De!.Description, item.De!.Description);
+            Assert.False(item.HasImage);
+        }
+        foreach (var old in before.Where(x => !keys.Contains(x.Key, StringComparer.Ordinal)))
+        {
+            var retained = Assert.Single(published, x => x.Key == old.Key);
+            Assert.Equal(old.Version, retained.Version);
+        }
+    }
+
     private static async Task<HttpResponseMessage> PutWithToken(
         HttpClient client, string key, SolutionsSectionWrite section, string token)
     {

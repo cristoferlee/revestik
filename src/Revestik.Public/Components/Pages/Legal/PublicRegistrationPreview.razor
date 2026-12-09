@@ -11,22 +11,28 @@
 @if (RegistrationAvailable)
 {
     <PageTitle>Crear una cuenta | REVESTIK</PageTitle>
+    <HeadContent>
+        <link rel="stylesheet" href="/css/public-cart-corporate.css?v=FINAL-UX-09" />
+    </HeadContent>
 
-    <main id="main" class="subpage">
-        <div class="subpage-inner">
+    <main id="main" class="subpage corporate-registration">
+        <div class="subpage-inner corporate-registration-shell">
+            <p class="corporate-registration-kicker">REVESTIK · TU CUENTA</p>
             <h1>Creá tu cuenta en Revestik</h1>
             <p>Con una cuenta podés guardar tu selección de productos y consultarla al volver. También podés seguir explorando, usar el carrito y generar una proforma como invitado.</p>
 
-            <h2>Qué datos usamos</h2>
-            <p><strong>3-102-959852 SRL</strong> recibe de Google tu nombre visible, correo electrónico e identificador de cuenta. Usamos estos datos para verificar tu identidad, crear tu cuenta y gestionar tu acceso.</p>
-            <p>Podés consultar nuestra <a href="/es/privacidad"><u>política de privacidad</u></a> o escribir a <a href="@PublicContactDetails.EmailLink"><u>@PublicContactDetails.Email</u></a> para ejercer tus derechos sobre tus datos.</p>
+            <section class="corporate-registration-privacy" aria-labelledby="registration-privacy-title">
+                <h2 id="registration-privacy-title">Qué datos usamos</h2>
+                <p><strong>3-102-959852 SRL</strong> recibe de Google tu nombre visible, correo electrónico e identificador de cuenta. Usamos estos datos para verificar tu identidad, crear tu cuenta y gestionar tu acceso.</p>
+                <p>Podés consultar nuestra <a href="/es/privacidad"><u>política de privacidad</u></a> o escribir a <a href="@PublicContactDetails.EmailLink"><u>@PublicContactDetails.Email</u></a> para ejercer tus derechos sobre tus datos.</p>
+            </section>
 
             <form method="post" action="@PublicAuthenticationRules.RegistrationPostPath" data-enhance="false">
                 <AntiforgeryToken />
                 <input type="hidden" name="noticeVersion" value="@PublicAuthenticationRules.RegistrationNoticeVersion" />
                 <input type="hidden" name="language" value="@Language" />
                 <input type="hidden" name="returnPath" value="@SafeReturnPath" />
-                <p>
+                <p class="corporate-registration-consent">
                     <label>
                         <input type="checkbox" name="accepted" value="yes" required />
                         Acepto que Revestik use los datos indicados para crear y gestionar mi cuenta.

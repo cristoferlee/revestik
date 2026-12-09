@@ -1,6 +1,6 @@
 # Security model
 
-> Documentation status: 2026-11-10. This describes the repository-visible security design and the production behavior reported by the project owner. It is not an independent audit of the live Azure environment.
+> Security design baseline: 2026-11-10; local acceptance update: 2026-12-08. This describes the repository-visible security design and the production behavior reported by the project owner. It is not an independent audit of the live Azure environment.
 
 ## Security boundary
 
@@ -58,7 +58,7 @@ For security-sensitive changes, verify anonymous access, authenticated role and 
 
 A passing UI smoke test, an HTTP 401 at one route, or green CI does **not** constitute a penetration test or independently audited compliance. Historical test counts are not guarantees for a new revision. See [OPERATIONS.md](OPERATIONS.md), [ARCHITECTURE.md](ARCHITECTURE.md), and the accepted [authentication ADR](adr/002-authentication.md) for related deployment and design responsibilities.
 
-Public cart ownership remains server-scoped. Existing SQL HTTP tests cover ownership isolation; full release security acceptance and the clustered-key width issue remain tracked in the final closure plan.
+Public cart ownership remains server-scoped. The cart key-width correction (migration 59) was verified locally, not in production. FINAL-UX-10B owner-accepted public Google login, consent, cart isolation, logout and editor access; the 27 HTTP checks included anonymous cart/admin denial, unknown API 404 and prelaunch discovery controls. FINAL-UX-10D passed 1,718 tests and nine cart JavaScript scenarios. See the [FINAL-UX-10 release record](FINAL-UX-10-RELEASE-READINESS.md) for evidence and remaining production checks. Production OAuth, CSRF and role/resource boundaries, secrets, storage, recovery, legal review and launch gates still require target-specific acceptance.
 
 ## Public customer session controls (FINAL-03B)
 

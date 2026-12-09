@@ -262,6 +262,8 @@
         "interior-flooring" => "Pisos interiores",
         "exterior-flooring" => "Pisos exteriores",
         "walls-facades" => "Paredes y fachadas",
+        "kitchen-furniture" => "Muebles de cocina",
+        "stone-surfaces" => "Sobres y superficies de piedra",
         "cta" => "Siguiente paso",
         _ => "Sección"
     };
@@ -274,7 +276,7 @@
         _ => "Descripción"
     };
 
-    private bool SolutionsApplication => solutionsKey is "interior-flooring" or "exterior-flooring" or "walls-facades";
+    private bool SolutionsApplication => SolutionsSectionDefaults.IsApplication(solutionsKey);
 
     private string DialogTitle => solutionsEditing is not null
         ? (solutionsField == "image" ? "Cambiar fotografía · Portada de Soluciones" : $"Editar {SolutionsFieldLabel.ToLowerInvariant()} · {SolutionsLabel}")
@@ -293,7 +295,7 @@
         try
         {
             if (!await IsAdministratorAsync()) return;
-            module = await JS.InvokeAsync<IJSObjectReference>("import", "/js/public-inline-editor.js?v=SOLUTIONS-EDITOR-01-HERO-IMAGE");
+            module = await JS.InvokeAsync<IJSObjectReference>("import", "/js/public-inline-editor.js?v=FINAL-UX-06D");
             callback = DotNetObjectReference.Create(this);
             await module.InvokeVoidAsync("attach", callback);
         }

@@ -1,3 +1,5 @@
+using Microsoft.EntityFrameworkCore.Migrations.Operations;
+using Revestik.Api.Data.Migrations;
 using Revestik.Shared.PublicSite;
 
 namespace Revestik.Api.Tests.PublicCatalog;
@@ -5,9 +7,10 @@ namespace Revestik.Api.Tests.PublicCatalog;
 public sealed class PublicSolutionsSectionContractTests
 {
     [Fact]
-    public void SevenSectionsHaveApprovedCopyInAllThreeLanguages()
+    public void NineSectionsHaveApprovedCopyInAllThreeLanguages()
     {
-        Assert.Equal(7, SolutionsSectionDefaults.Keys.Length);
+        Assert.Equal(new[] { "hero", "approach", "applications", "interior-flooring", "exterior-flooring",
+            "walls-facades", "kitchen-furniture", "stone-surfaces", "cta" }, SolutionsSectionDefaults.Keys);
         foreach (var key in SolutionsSectionDefaults.Keys)
         {
             var copy = SolutionsSectionDefaults.Create(key);
@@ -26,6 +29,85 @@ public sealed class PublicSolutionsSectionContractTests
         Assert.False(SolutionsSectionDefaults.AllowsField("interior-flooring", "eyebrow"));
         Assert.False(SolutionsSectionDefaults.AllowsField("cta", "image"));
         Assert.True(SolutionsSectionDefaults.AllowsField("walls-facades", "description"));
+    }
+
+    [Theory]
+    [InlineData("kitchen-furniture")]
+    [InlineData("stone-surfaces")]
+    public void ExpandedApplicationsPreserveFieldLimitsAndSpanishFallback(string key)
+    {
+        Assert.True(SolutionsSectionDefaults.IsApplication(key));
+        Assert.True(SolutionsSectionDefaults.AllowsField(key, "title"));
+        Assert.True(SolutionsSectionDefaults.AllowsField(key, "description"));
+        Assert.False(SolutionsSectionDefaults.AllowsField(key, "eyebrow"));
+        Assert.False(SolutionsSectionDefaults.AllowsField(key, "image"));
+        var section = SolutionsSectionDefaults.Create(key);
+        var copy = section.Es.Clone();
+        copy.Description = new string('x', 500);
+        Assert.True(SolutionsSectionDefaults.ValidCopy(key, copy, required: true));
+        copy.Description += "x";
+        Assert.False(SolutionsSectionDefaults.ValidCopy(key, copy, required: true));
+        copy.Description = section.Es.Description;
+        copy.Eyebrow = "Forbidden";
+        Assert.False(SolutionsSectionDefaults.ValidCopy(key, copy, required: true));
+        copy.Eyebrow = "";
+        copy.Title = new string('t', 180);
+        Assert.True(SolutionsSectionDefaults.ValidCopy(key, copy, required: true));
+        copy.Title += "t";
+        Assert.False(SolutionsSectionDefaults.ValidCopy(key, copy, required: true));
+        copy.Title = "";
+        Assert.False(SolutionsSectionDefaults.ValidCopy(key, copy, required: true));
+        copy.Title = section.Es.Title;
+        copy.Description = "";
+        Assert.False(SolutionsSectionDefaults.ValidCopy(key, copy, required: true));
+        section.En = new SolutionsSectionCopy { Title = "Edited heading" };
+        section.De = null;
+        Assert.True(SolutionsSectionDefaults.ValidCopy(key, section.En, required: false));
+        Assert.Equal("Edited heading", section.Value("en", "title"));
+        Assert.Equal(section.Es.Description, section.Value("en", "description"));
+        Assert.Equal(section.Es.Title, section.Value("de", "title"));
+    }
+
+    [Fact]
+    public void ExpansionMigrationOnlyReplacesKeyConstraintAndGuardsRollback()
+    {
+        var migration = new ExpandPublicSolutionsApplications();
+        Assert.Collection(migration.UpOperations,
+            operation =>
+            {
+                var drop = Assert.IsType<DropCheckConstraintOperation>(operation);
+                Assert.Equal("PublicSolutionsSections", drop.Table);
+                Assert.Equal("CK_PublicSolutionsSections_Key", drop.Name);
+            },
+            operation =>
+            {
+                var add = Assert.IsType<AddCheckConstraintOperation>(operation);
+                Assert.Equal("PublicSolutionsSections", add.Table);
+                Assert.Equal("CK_PublicSolutionsSections_Key", add.Name);
+                Assert.Equal("[Key] IN ('hero','approach','applications','interior-flooring','exterior-flooring','walls-facades','kitchen-furniture','stone-surfaces','cta')", add.Sql);
+            });
+        Assert.Collection(migration.DownOperations,
+            operation =>
+            {
+                var guard = Assert.IsType<SqlOperation>(operation);
+                Assert.Contains("IF EXISTS", guard.Sql);
+                Assert.Contains("'kitchen-furniture','stone-surfaces'", guard.Sql);
+                Assert.Contains("THROW", guard.Sql);
+                Assert.False(guard.SuppressTransaction);
+            },
+            operation =>
+            {
+                var drop = Assert.IsType<DropCheckConstraintOperation>(operation);
+                Assert.Equal("PublicSolutionsSections", drop.Table);
+                Assert.Equal("CK_PublicSolutionsSections_Key", drop.Name);
+            },
+            operation =>
+            {
+                var add = Assert.IsType<AddCheckConstraintOperation>(operation);
+                Assert.Equal("PublicSolutionsSections", add.Table);
+                Assert.Equal("CK_PublicSolutionsSections_Key", add.Name);
+                Assert.Equal("[Key] IN ('hero','approach','applications','interior-flooring','exterior-flooring','walls-facades','cta')", add.Sql);
+            });
     }
 
     [Fact]

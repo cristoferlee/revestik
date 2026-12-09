@@ -34,11 +34,11 @@
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <meta name="color-scheme" content="light" />
     <link rel="icon" type="image/svg+xml" href="/assets/revestik-rk.svg" />
-    <link rel="stylesheet" href="/css/public.css?v=PUBLIC-IDENTITY-A11Y-03D" />
+    <link rel="stylesheet" href="/css/public.css?v=FINAL-UX-06D" />
     <link rel="stylesheet" href="/css/public-auth.css?v=PUBLIC-AUTH-01C" />
     <link rel="stylesheet" href="/css/public-cart.css?v=PUBLIC-CART-01D" />
-    <link rel="stylesheet" href="/css/public-projects.css?v=PROJECTS-MEDIA-03D" />
-    <link rel="stylesheet" href="/css/catalog.css?v=ACABADOS-MEDIA-03D" />
+    <link rel="stylesheet" href="/css/public-projects.css?v=FINAL-UX-05D" />
+    <link rel="stylesheet" href="/css/catalog.css?v=FINAL-UX-03C" />
     @if (isEditingSite)
     {
         <link rel="stylesheet" href="/css/public-inline-editor.css?v=VERIFY02-PERSISTENCE-FIX" />
@@ -100,13 +100,22 @@
             </div>
         </div>
     </dialog>
-    <script src="/js/public-nav.js" defer></script>
+    <script src="/js/public-nav.js?v=FINAL-UX-01C.1" defer></script>
     <script src="/js/public-auth.js?v=PUBLIC-AUTH-01C" defer></script>
     <script src="/js/public-cart.js?v=PUBLIC-CART-01D" defer></script>
-    <script src="/js/public-hero.js" defer></script>
-    <script src="/js/public-catalog-search.js?v=ACABADOS-RECOVERY-02" defer></script>
-    <script src="/js/public-featured-products.js" defer></script>
-    <script src="/js/public-image-viewer.js?v=PUBLIC-IDENTITY-A11Y-03D" defer></script>
+    @if (knownRoute && currentPath.TrimEnd('/').StartsWith(SiteLinks.Path(language, 2) + "/", StringComparison.Ordinal) &&
+         currentPath.Split('/', StringSplitOptions.RemoveEmptyEntries).Length == 3)
+    {
+        <script src="/js/public-product-quantity.js?v=FINAL-UX-03C" defer></script>
+    }
+    <script src="/js/public-hero.js?v=FINAL-UX-06B" defer></script>
+    <script src="/js/public-catalog-search.js?v=FINAL-UX-02C" defer></script>
+    @if (SiteLinks.PageFromUri(Navigation.Uri) == 0 || currentPath.TrimEnd('/') == SiteLinks.Path(language, 1))
+    {
+        <script src="/js/public-project-showcase.js?v=FINAL-UX-04B" defer></script>
+    }
+    <script src="/js/public-featured-products.js?v=FINAL-UX-02D" defer></script>
+    <script src="/js/public-image-viewer.js?v=FINAL-UX-05C.1" defer></script>
     @if (isEditingSite)
     {
         <script src="/_framework/blazor.web.js"></script>

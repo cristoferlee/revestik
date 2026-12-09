@@ -29,16 +29,24 @@ From the repository root:
 cd C:\Projects\Revestik
 dotnet tool restore
 dotnet restore Revestik.sln
-dotnet build Revestik.sln
+dotnet build Revestik.sln --configuration Release --no-restore
 ```
 
 ## Run locally: one API process
 
-In the normal development workflow, start **only** the API host:
+In the normal development workflow, start **only** the API host. For the verified local SQLEXPRESS environment, after a successful Release build, use this local-only command. Confirm the local instance and database before running; never substitute a production connection. The public login flag is a Development override and does not change administrative login or production configuration:
 
 ```powershell
 cd C:\Projects\Revestik
-dotnet run --project src/Revestik.Api/Revestik.Api.csproj --launch-profile https
+dotnet run `
+    --project .\src\Revestik.Api\Revestik.Api.csproj `
+    --configuration Release `
+    --no-build `
+    --launch-profile https `
+    -- `
+    --environment Development `
+    '--ConnectionStrings:RevestikDatabase=Server=lpc:.\SQLEXPRESS;Database=RevestikDb;Trusted_Connection=True;TrustServerCertificate=True;Connect Timeout=10;' `
+    --Authentication:PublicGoogleLoginEnabled=true
 ```
 
 The checked-in `src/Revestik.Api/Properties/launchSettings.json` declares:
@@ -77,6 +85,18 @@ Example focused authentication regression:
 dotnet test tests/Revestik.Api.Tests/Revestik.Api.Tests.csproj --filter "FullyQualifiedName~Authentication"
 ```
 
+For a separately approved full local regression, stop the application, use local Docker, build Release once and run without filters using the existing shared SQL fixture:
+
+```powershell
+dotnet test .\tests\Revestik.Api.Tests\Revestik.Api.Tests.csproj `
+    --configuration Release --no-build --no-restore `
+    --verbosity minimal `
+    -- xUnit.MaxParallelThreads=2 xUnit.ParallelAlgorithm=conservative
+node .\tests\Revestik.Api.Tests\PublicCart\public-cart-guest.spec.cjs
+```
+
+The 10D run used `REVESTIK_SQL_USE_MIGRATIONS=0` and a `REVESTIK_SQL_TIMINGS_PATH` outside Git to record template/restore operations. Test databases are isolated from the local business database. Preserve existing SQL memory limits and avoid unnecessary fixture initialization. Restore temporary environment overrides after the run. Do not repeat the accepted 10D full regression solely for Markdown changes.
+
 CI restores/builds/tests and verifies published administrative assets. The owner reported 1,409/1,409 Release regression tests and successful CI for `68638b8` on 2026-11-25. These are historical results, not a new test execution. SQL/Testcontainers readiness may affect tests.
 
 ## Database and migrations
@@ -85,7 +105,7 @@ EF Core migrations must be reviewed for schema and data impact, database target,
 
 ## Public site and visual editor status
 
-Public pages and inline editing are implemented; launch acceptance remains outstanding. Administrative editing requires an authenticated `Administrator`; presentation intent never grants authorization. The legacy administrative iframe editor and message bridge were retired in commit `9cbd7d4`; the independent PDF preview iframe is not part of that cleanup.
+Public pages and inline editing are implemented and locally accepted through FINAL-UX-10D (1,718/1,718 xUnit and 9/9 JavaScript). Production deployment and launch acceptance remain outstanding; see the [FINAL-UX-10 release record](FINAL-UX-10-RELEASE-READINESS.md). Administrative editing requires an authenticated `Administrator`; presentation intent never grants authorization. The legacy administrative iframe editor and message bridge were retired in commit `9cbd7d4`; the independent PDF preview iframe is not part of that cleanup.
 
 ## Contribution and change control
 
@@ -93,4 +113,4 @@ Read [AGENTS.md](../AGENTS.md) and follow **INVESTIGATE → PLAN → APPROVE →
 
 ## Troubleshooting
 
-Capture exact URL, HTTP status, sanitized logs, Git SHA and reproduction steps. Distinguish application defects from database availability, external integrations, expired Identity sessions, stale assets or local configuration. Production uses provisioned S0, not Serverless auto-pause. `/api/health/database` is Administrator-only; `/api/health` does not query SQL. Verify live image and smoke evidence before deployment claims.
+Capture exact URL, HTTP status, sanitized logs, Git SHA and reproduction steps. Distinguish application defects from database availability, external integrations, expired Identity sessions, stale assets or local configuration. The 2026-11-26 production record used provisioned S0, not Serverless auto-pause; verify the actual live SKU before any cost or capacity conclusion. `/api/health/database` is Administrator-only; `/api/health` does not query SQL. Verify live image and smoke evidence before deployment claims.

@@ -1,0 +1,105 @@
+/* FINAL-UX-08: route-local contact presentation. Shared design tokens only. */
+.corporate-contact {
+  background: var(--color-background); color: var(--color-text-primary);
+  font-family: var(--font-family); overflow-wrap: anywhere; isolation: isolate;
+}
+.corporate-contact .contact-inner {
+  width: 100%; max-width: var(--layout-content-max); margin-inline: auto;
+  padding-inline: var(--layout-gutter);
+}
+.corporate-contact .contact-section { padding-block: var(--layout-section-gap); }
+.corporate-contact .contact-hero { padding-block: clamp(var(--space-32), 5vw, var(--space-64)); }
+.corporate-contact .contact-split {
+  display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(0, .9fr);
+  align-items: center; gap: clamp(var(--space-24), 4vw, var(--space-64));
+}
+.corporate-contact .contact-start { align-items: start; }
+.corporate-contact :is(.contact-split > *, .contact-details > *, .contact-types > *, .contact-address > *) { min-width: 0; }
+.corporate-contact .contact-warm { background: var(--color-surface-warm); }
+.corporate-contact .contact-dark { background: var(--color-brand-primary); color: var(--color-text-inverse); }
+.corporate-contact :is(h1,h2,h3,p) { margin: 0; }
+.corporate-contact h1 { font-size: var(--font-heading-1); line-height: var(--line-height-display); letter-spacing: -.04em; text-wrap: balance; }
+.corporate-contact h2 { font-size: var(--font-heading-2); line-height: var(--line-height-heading); letter-spacing: -.035em; text-wrap: balance; }
+.corporate-contact h3 { font-size: var(--font-heading-3); line-height: var(--line-height-heading); letter-spacing: -.02em; }
+.corporate-contact p { color: var(--color-text-secondary); font-size: var(--font-body); line-height: 1.65; }
+.corporate-contact :is(h1,h2,h3) + p, .corporate-contact p + p { margin-top: var(--space-16); }
+.corporate-contact .contact-copy { max-width: var(--measure-prose); }
+.corporate-contact .contact-kicker {
+  color: var(--color-link); font-weight: var(--font-weight-bold); font-size: var(--font-caption);
+  line-height: var(--line-height-caption); letter-spacing: .1em; text-transform: uppercase; margin-bottom: var(--space-16);
+}
+.corporate-contact .contact-dark p { color: var(--color-text-inverse-muted); }
+.corporate-contact .contact-dark .contact-kicker { color: var(--color-brand-accent); }
+.corporate-contact .contact-copy :is(h1,h2)::after {
+  content: ''; display: block; width: 3rem; height: 2px; background: var(--color-brand-accent); margin-top: var(--space-24);
+}
+.corporate-contact .contact-hero-actions {
+  display: grid; gap: var(--space-12); padding: clamp(var(--space-16), 3vw, var(--space-32));
+  border: 1px solid var(--color-border-control); border-top: 2px solid var(--color-brand-accent);
+}
+.corporate-contact .contact-hero-actions h2 { font-size: var(--font-heading-3); }
+.corporate-contact .contact-hero-actions p { margin: 0 0 var(--space-8); }
+.corporate-contact .contact-actions { display: flex; flex-wrap: wrap; align-items: stretch; gap: var(--space-12); margin-top: var(--space-24); }
+.corporate-contact .contact-button {
+  display: inline-flex; justify-content: center; align-items: center; gap: var(--space-8);
+  min-width: 44px; min-height: var(--control-height); max-width: 100%;
+  padding: var(--space-12) var(--space-16); border: 1px solid transparent; border-radius: var(--radius-button);
+  font-size: var(--font-small); line-height: var(--line-height-small); font-weight: var(--font-weight-bold);
+  text-align: center; white-space: normal; overflow-wrap: anywhere;
+  transition: background-color var(--motion-fast), color var(--motion-fast), border-color var(--motion-fast);
+}
+.corporate-contact .contact-button svg, .corporate-contact a > span[aria-hidden="true"] { flex: none; }
+.corporate-contact .contact-button span:not([aria-hidden="true"]) { min-width: 0; }
+.corporate-contact .contact-primary { background: var(--button-primary-dark-bg); color: var(--button-primary-dark-text); }
+.corporate-contact .contact-primary:hover { background: var(--color-text-inverse); color: var(--color-brand-primary); }
+.corporate-contact .contact-secondary { border-color: var(--color-text-inverse-muted); color: var(--color-text-inverse); }
+.corporate-contact .contact-secondary:hover { border-color: var(--color-brand-accent); color: var(--color-brand-accent); }
+.corporate-contact .contact-solid { background: var(--button-primary-bg); color: var(--button-primary-text); }
+.corporate-contact .contact-solid:hover { background: var(--color-brand-accent); color: var(--color-brand-primary); }
+.corporate-contact .contact-outline { border-color: var(--color-border-control); color: var(--color-brand-primary); }
+.corporate-contact .contact-outline:hover { border-color: var(--color-brand-primary); background: var(--color-background); }
+.corporate-contact a:focus-visible { outline: var(--focus-width) solid var(--focus-color-light); outline-offset: var(--focus-offset); }
+.corporate-contact .contact-dark a:focus-visible { outline-color: var(--focus-color-dark); }
+.corporate-contact .contact-details {
+  display: grid; grid-template-columns: repeat(4, minmax(0,1fr)); gap: var(--layout-card-gap); margin-top: var(--space-32);
+}
+.corporate-contact .contact-details article { border-top: 1px solid var(--color-border-control); padding-top: var(--space-24); }
+.corporate-contact :is(.contact-details article > svg, .contact-types svg, .contact-address > svg) {
+  display: block; width: 2rem; height: 2rem; color: var(--color-link); flex: none;
+}
+.corporate-contact .contact-details article > svg { margin-bottom: var(--space-16); }
+.corporate-contact .contact-details a, .corporate-contact .contact-text-link {
+  display: inline-flex; align-items: center; gap: var(--space-8); min-height: var(--control-target-min); max-width: 100%;
+  color: var(--color-link); font-weight: var(--font-weight-bold); text-decoration: underline; text-underline-offset: .2em;
+  overflow-wrap: anywhere;
+}
+.corporate-contact .contact-checklist, .corporate-contact .contact-types { padding: 0; list-style: none; margin: var(--space-24) 0 0; }
+.corporate-contact .contact-checklist { display: grid; gap: var(--space-12); }
+.corporate-contact .contact-checklist li { display: flex; gap: var(--space-12); align-items: flex-start; line-height: var(--line-height-body); }
+.corporate-contact .contact-checklist svg { color: var(--color-link); width: 1.25rem; height: 1.25rem; flex: none; margin-top: .18em; }
+.corporate-contact .contact-inquiries, .corporate-contact .contact-coverage {
+  background: var(--color-background); border: 1px solid var(--color-border-control);
+  padding: clamp(var(--space-16), 3vw, var(--space-32));
+}
+.corporate-contact .contact-types { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: var(--space-12); }
+.corporate-contact .contact-types li { display: grid; align-content: start; gap: var(--space-12); border-top: 1px solid var(--color-border); padding: var(--space-16) 0; font-weight: var(--font-weight-semibold); }
+.corporate-contact .contact-address { display: flex; align-items: flex-start; gap: var(--space-16); margin-top: var(--space-24); }
+.corporate-contact .contact-address .contact-text-link { margin-top: var(--space-12); }
+.corporate-contact .contact-coverage { background: var(--color-surface-warm); border: 0; border-left: 2px solid var(--color-brand-accent); }
+.corporate-contact .contact-cta-actions { flex-direction: column; margin-top: 0; }
+.corporate-contact .contact-dark .contact-text-link { color: var(--color-brand-accent); }
+@media (max-width: 1100px) {
+  .corporate-contact .contact-details { grid-template-columns: repeat(2,minmax(0,1fr)); }
+}
+@media (max-width: 860px) {
+  .corporate-contact .contact-split { grid-template-columns: minmax(0,1fr); }
+  .corporate-contact .contact-copy { max-width: none; }
+}
+@media (max-width: 540px) {
+  .corporate-contact .contact-details { grid-template-columns: minmax(0,1fr); }
+  .corporate-contact .contact-actions > a { flex: 1 1 100%; }
+  .corporate-contact .contact-address { gap: var(--space-12); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .corporate-contact .contact-button { transition: none; }
+}

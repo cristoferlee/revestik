@@ -13,7 +13,7 @@ using Revestik.Shared.PublicSite;
 namespace Revestik.Api.Endpoints.PublicCatalog;
 
 /// <summary>
-/// Seven fixed editorial sections of the public Solutions page. Read is anonymous;
+/// Nine fixed editorial sections of the public Solutions page. Read is anonymous;
 /// writes are Administrator-only, antiforgery-protected and concurrency-controlled.
 /// Only the hero can reference its own image; no Home or internal records are exposed.
 /// </summary>

@@ -18,9 +18,10 @@
 }
 <PageTitle>@L("Mi carrito | REVESTIK", "My cart | REVESTIK", "Mein Warenkorb | REVESTIK")</PageTitle>
 <HeadContent>
+    <link rel="stylesheet" href="/css/public-cart-corporate.css?v=FINAL-UX-09" />
     <meta name="description" content="@L("Revisá los productos seleccionados para tu consulta.", "Review products selected for your inquiry.", "Prüfen Sie Ihre ausgewählten Produkte für Ihre Anfrage.")" />
 </HeadContent>
-<main id="main" class="public-cart-page" data-public-cart-view data-public-cart-whatsapp-number="@whatsappPhone">
+<main id="main" class="public-cart-page corporate-cart" data-public-cart-view data-public-cart-whatsapp-number="@whatsappPhone">
     <div class="public-cart-shell">
         <nav class="public-cart-breadcrumb" aria-label="@L("Ruta de navegación", "Breadcrumb", "Brotkrumennavigation")">
             <a href="@SiteLinks.Path(language, 2)">@L("Acabados", "Finishes", "Oberflächen")</a>
@@ -40,6 +41,7 @@
             @L("Cargando tu carrito…", "Loading your cart…", "Warenkorb wird geladen…")
         </p>
         <section class="public-cart-empty" data-public-cart-empty hidden>
+            <svg class="corporate-cart-state-icon" viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true" focusable="false"><path d="M10 15h28l3 26H7l3-26Z"/><path d="M17 16v-5a7 7 0 0 1 14 0v5"/></svg>
             <h2>@L("Tu carrito está vacío", "Your cart is empty", "Ihr Warenkorb ist leer")</h2>
             <p>@L("Explorá nuestros productos para comenzar tu selección.",
                 "Explore our products to start your selection.",
@@ -66,6 +68,9 @@
             {
                 <a class="public-cart-browse" href="@($"/api/auth/public/login/google?language={language}&returnPath={Uri.EscapeDataString(new Uri(Navigation.Uri).PathAndQuery)}")" data-enhance-nav="false">
                     @L("Entrar con Google", "Sign in with Google", "Mit Google anmelden")
+                </a>
+                <a class="public-cart-secondary-button corporate-cart-guest-browse" href="@SiteLinks.Path(language, 2)">
+                    @L("Ver acabados", "Browse finishes", "Oberflächen entdecken")
                 </a>
             }
             else
@@ -109,17 +114,25 @@
             </button>
         </section>
         <section class="public-cart-results" data-public-cart-results hidden aria-label="@L("Productos seleccionados", "Selected products", "Ausgewählte Produkte")">
-            <div class="public-cart-list" data-public-cart-items></div>
-            <section class="public-cart-quote" aria-label="@L("Desglose de productos", "Product breakdown", "Produktübersicht")">
+            <div class="corporate-cart-products">
+                <h2 class="corporate-cart-section-title">@L("Productos seleccionados", "Selected products", "Ausgewählte Produkte")</h2>
+                <div class="public-cart-list" data-public-cart-items></div>
+            </div>
+            <section class="public-cart-quote" aria-labelledby="cart-quote-title">
+                <p class="corporate-cart-quote-kicker">@L("RESUMEN DE TU PROYECTO", "YOUR PROJECT SUMMARY", "IHR PROJEKT IM ÜBERBLICK")</p>
+                <h2 id="cart-quote-title">@L("Tu selección", "Your selection", "Ihre Auswahl")</h2>
+                <p class="corporate-cart-quote-intro">@L("Revisá el desglose para conocer los subtotales orientativos por moneda. Confirmamos la cotización final al atender tu solicitud.",
+                    "Review the breakdown for estimated subtotals by currency. We confirm the final quote when we respond to your inquiry.",
+                    "Die Aufstellung zeigt unverbindliche Zwischensummen je Währung. Das endgültige Angebot bestätigen wir bei der Bearbeitung Ihrer Anfrage.")</p>
                 <div class="public-cart-quote-actions">
-                    <button type="button" class="public-cart-secondary-button" data-public-cart-breakdown-toggle>
-                        @L("Ver desglose", "View breakdown", "Aufstellung ansehen")
+                    <button type="button" class="public-cart-browse" data-public-cart-whatsapp>
+                        @L("Solicitar proforma por WhatsApp", "Request a quotation via WhatsApp", "Proforma über WhatsApp anfragen")
                     </button>
                     <button type="button" class="public-cart-browse" data-public-cart-pdf>
                         @L("Generar proforma PDF", "Generate quotation PDF", "Proforma-PDF erstellen")
                     </button>
-                    <button type="button" class="public-cart-browse" data-public-cart-whatsapp>
-                        @L("Solicitar proforma por WhatsApp", "Request a quotation via WhatsApp", "Proforma über WhatsApp anfragen")
+                    <button type="button" class="public-cart-secondary-button" data-public-cart-breakdown-toggle>
+                        @L("Ver desglose", "View breakdown", "Aufstellung ansehen")
                     </button>
                 </div>
                 <div class="public-cart-pdf-result" data-public-cart-pdf-result hidden>

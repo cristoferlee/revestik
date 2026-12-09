@@ -1,5 +1,7 @@
 # REVESTIK — Public Website Master Checkpoint
 
+> **Acceptance update — 2026-12-08:** See the [FINAL-UX-10 release record](FINAL-UX-10-RELEASE-READINESS.md) and [current roadmap](ROADMAP.md) for the locally accepted candidate and outstanding release gates. The complete checkpoint below is historical; its old active workstream, next-chat instructions, Git status and production observations do not authorize repeated work. Preserve its authentication requirements, protected boundaries and evidence history.
+
 > **Current local checkpoint (2026-11-23):** [Solutions and editorial verification](PUBLIC-WEB-01-LOCAL-CHECKPOINT-20261123.md). The historical branch, HEAD, workstream and working-tree inventory below describe an earlier snapshot, not the present local or production state.
 
 - **Checkpoint date:** 2026-11-18

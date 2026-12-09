@@ -650,6 +650,8 @@ These decisions supplement the PRJ baseline and are preserved separately from hi
 - Project attachments are private and project-scoped. Unlinking a payment evidence document does not delete its source file.
 - The source code, migrations and tests are definitive evidence for implemented behavior. This document does not certify untested capabilities.
 
-## Approved requirements awaiting implementation (2026-11-26)
+## Approved requirements and implementation status (2026-11-26)
 
 SQL remains the authoritative source for public visibility and pricing; the proposed separate persistent publication mechanism is cancelled. Expired pending uploads may be removed automatically. Active orphan media requires explicit administrator confirmation and reference revalidation. Preserve explicit owner-associated media lifecycle and visibility rules. See [final closure plan](REVESTIK-FINAL-CLOSURE-PLAN.md).
+
+**Acceptance update — 2026-12-08:** The existing pending-media cleanup and administrator-confirmed active orphan maintenance are retained; see [OPERATIONS.md](OPERATIONS.md) and the [FINAL-UX-10 release record](FINAL-UX-10-RELEASE-READINESS.md). This is a status update, not a new business rule or authorization to remove files. The earlier PUB rules retain their original scope and provenance. Public cart ownership and server-authoritative quantities, price breakdown and proforma behavior remain unchanged; the local cart key migration preserves the same logical identity. The Solutions expansion adds two editorial application keys, not private inventory or fiscal behavior. Production acceptance remains separate.

@@ -1,0 +1,83 @@
+/* FINAL-UX-07: route-local corporate About. All selectors are scoped;
+   shared tokens, navigation, authorization and existing editors are unchanged. */
+.corporate-about {
+  font-family: var(--font-family);
+  color: var(--color-text-primary);
+  background: var(--color-background);
+  overflow-wrap: anywhere;
+  isolation: isolate;
+}
+.corporate-about .about-inner {
+  width: 100%; max-width: var(--layout-content-max); margin-inline: auto;
+  padding-inline: var(--layout-gutter);
+}
+.corporate-about .about-section,
+.corporate-about .about-hero { padding-block: var(--layout-section-gap); }
+.corporate-about .about-hero { padding-block: clamp(var(--space-48), 7vw, var(--space-96)); }
+.corporate-about .about-split { display: grid; grid-template-columns: minmax(0, 1.05fr) minmax(0, .95fr); align-items: center; gap: clamp(var(--space-24), 5vw, var(--space-64)); }
+.corporate-about :is(.about-copy, .about-split > *, .about-materials > *, .about-values > *, .about-steps > *, .about-markets > *) { min-width: 0; }
+.corporate-about .about-copy { max-width: var(--measure-prose); }
+.corporate-about .about-warm { background: var(--color-surface-warm); }
+.corporate-about .about-dark { color: var(--color-text-inverse); background: var(--color-brand-primary); }
+.corporate-about :is(h1,h2,h3,p) { margin: 0; }
+.corporate-about h1 { font-size: var(--font-heading-1); line-height: var(--line-height-display); letter-spacing: -.045em; max-width: 23ch; text-wrap: balance; }
+.corporate-about h2 { font-size: var(--font-heading-2); line-height: var(--line-height-heading); letter-spacing: -.035em; max-width: 29ch; text-wrap: balance; }
+.corporate-about h3 { font-size: var(--font-heading-3); line-height: var(--line-height-heading); letter-spacing: -.025em; }
+.corporate-about p { color: var(--color-text-secondary); font-size: var(--font-body); line-height: 1.7; }
+.corporate-about :is(h1,h2,h3) + p, .corporate-about p + p { margin-top: var(--space-16); }
+.corporate-about .about-kicker { color: var(--color-link); font-weight: var(--font-weight-bold); font-size: var(--font-caption); letter-spacing: .1em; text-transform: uppercase; margin-bottom: var(--space-16); }
+.corporate-about .about-dark p { color: var(--color-text-inverse-muted); }
+.corporate-about .about-dark .about-kicker { color: var(--color-brand-accent); }
+.corporate-about .about-hero h1::after, .corporate-about .about-copy h2::after { content: ''; display: block; width: 3rem; height: 2px; background: var(--color-brand-accent); margin-top: var(--space-24); }
+.corporate-about .about-hero-art { display: block; width: 100%; max-height: 520px; height: auto; }
+.corporate-about .about-actions { display: flex; flex-wrap: wrap; gap: var(--space-12); margin-top: var(--space-24); }
+.corporate-about .about-button { display: inline-flex; align-items: center; justify-content: center; gap: var(--space-8); min-width: 44px; min-height: var(--control-height); max-width: 100%; padding: var(--space-12) var(--space-16); border: 1px solid transparent; border-radius: var(--radius-button); font-weight: var(--font-weight-bold); font-size: var(--font-small); line-height: var(--line-height-small); text-align: center; white-space: normal; overflow-wrap: anywhere; transition: background-color var(--motion-fast), color var(--motion-fast), border-color var(--motion-fast); }
+.corporate-about .about-button > span { flex: none; }
+.corporate-about .about-button-primary { background: var(--button-primary-dark-bg); color: var(--button-primary-dark-text); }
+.corporate-about .about-button-primary:hover { background: var(--color-text-inverse); color: var(--color-brand-primary); }
+.corporate-about .about-button-secondary { background: transparent; border-color: var(--color-text-inverse-muted); color: var(--color-text-inverse); }
+.corporate-about .about-button-secondary:hover { border-color: var(--color-brand-accent); color: var(--color-brand-accent); }
+.corporate-about .about-button:focus-visible { outline: var(--focus-width) solid var(--focus-color-dark); outline-offset: var(--focus-offset); }
+.corporate-about .about-history-facts { display: grid; gap: var(--space-24); border-left: 2px solid var(--color-brand-accent); padding: var(--space-24) var(--space-32); background: var(--color-surface-warm); }
+.corporate-about .about-history-facts > div + div { padding-top: var(--space-24); border-top: 1px solid var(--color-border-control); }
+.corporate-about .about-stat { display: block; color: var(--color-brand-primary); font-size: clamp(3rem, 7vw, 5.5rem); line-height: 1; letter-spacing: -.06em; }
+.corporate-about .about-stat span { color: var(--color-link); }
+.corporate-about .about-stat + p { margin-top: var(--space-12); }
+.corporate-about :is(.about-materials,.about-values,.about-steps,.about-markets) { display: grid; gap: var(--layout-card-gap); margin-top: var(--space-32); }
+.corporate-about .about-materials { grid-template-columns: repeat(4,minmax(0,1fr)); }
+.corporate-about .about-materials article { border-top: 1px solid var(--color-border-control); padding-top: var(--space-16); }
+.corporate-about .about-materials svg { display: block; width: 100%; height: auto; margin-bottom: var(--space-16); }
+.corporate-about .about-text-link { display: inline-flex; gap: var(--space-8); align-items: center; min-height: var(--control-target-min); max-width: 100%; margin-top: var(--space-24); color: var(--color-link); font-weight: var(--font-weight-bold); text-decoration: underline; text-underline-offset: .2em; }
+.corporate-about .about-text-link:focus-visible { outline: var(--focus-width) solid var(--focus-color-light); outline-offset: var(--focus-offset); }
+.corporate-about .about-global-art { border: 1px solid var(--color-border-control); padding: var(--space-16); }
+.corporate-about .about-global-art svg { display: block; width: 100%; height: auto; }
+.corporate-about .about-global-art p { font-size: var(--font-caption); margin-top: var(--space-8); }
+.corporate-about .about-markets { grid-template-columns: repeat(2,minmax(0,1fr)); gap: var(--space-32); }
+.corporate-about .about-markets > div { border-top: 1px solid var(--color-border-control); padding-top: var(--space-24); }
+.corporate-about .about-market-list { display: flex; flex-wrap: wrap; gap: var(--space-8); list-style: none; padding: 0; margin: var(--space-16) 0 0; }
+.corporate-about .about-market-list li { border: 1px solid var(--color-border-control); color: var(--color-text-inverse-muted); padding: var(--space-8) var(--space-12); font-size: var(--font-small); max-width: 100%; }
+.corporate-about .about-steps { grid-template-columns: repeat(4,minmax(0,1fr)); list-style: none; padding: 0; margin-bottom: 0; }
+.corporate-about .about-steps li { border-top: 2px solid var(--color-brand-accent); padding-top: var(--space-16); }
+.corporate-about .about-steps li > span { display: block; color: var(--color-link); font-size: var(--font-heading-3); font-weight: var(--font-weight-bold); margin-bottom: var(--space-16); }
+.corporate-about .about-values { grid-template-columns: repeat(4,minmax(0,1fr)); }
+.corporate-about .about-values article { border-top: 1px solid var(--color-border-control); padding-top: var(--space-24); }
+.corporate-about :is(.about-values svg, .about-coverage svg) { display: block; width: 2.5rem; height: 2.5rem; stroke: var(--color-link); stroke-width: 1.5; fill: none; stroke-linecap: round; stroke-linejoin: round; margin-bottom: var(--space-16); }
+.corporate-about .about-coverage { padding: var(--space-32); background: var(--color-surface-warm); border-left: 2px solid var(--color-brand-accent); }
+.corporate-about .about-cta-actions { flex-direction: column; align-items: stretch; margin-top: 0; }
+@media (max-width: 1100px) {
+  .corporate-about :is(.about-materials,.about-values,.about-steps) { grid-template-columns: repeat(2,minmax(0,1fr)); }
+}
+@media (max-width: 860px) {
+  .corporate-about :is(.about-split,.about-markets) { grid-template-columns: minmax(0,1fr); }
+  .corporate-about .about-hero-art { max-height: 360px; }
+  .corporate-about .about-copy { max-width: none; }
+}
+@media (max-width: 540px) {
+  .corporate-about :is(.about-materials,.about-values,.about-steps) { grid-template-columns: minmax(0,1fr); }
+  .corporate-about .about-materials svg { max-width: 18rem; margin-inline: auto; }
+  .corporate-about .about-actions > a { flex: 1 1 100%; }
+  .corporate-about :is(.about-history-facts,.about-coverage) { padding: var(--space-24); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .corporate-about .about-button { transition: none; }
+}

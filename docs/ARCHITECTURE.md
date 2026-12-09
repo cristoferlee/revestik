@@ -57,7 +57,7 @@ See [DEVELOPMENT.md](DEVELOPMENT.md) for the current launch profile, URLs, and t
 
 ## Public website and editorial architecture
 
-The public website is a corporate presentation and lead-generation site, not a checkout marketplace or multi-tenant SaaS. Implemented public scope includes catalog, projects, Solutions, editorial pages, cart and preliminary quotation PDF. Formal acceptance remains outstanding.
+The public website is a corporate presentation and lead-generation site, not a checkout marketplace or multi-tenant SaaS. Implemented public scope includes catalog, projects, Solutions, editorial pages, cart and preliminary quotation PDF. The FINAL-UX redesign is locally accepted through 10D; production rollout and formal commercial launch remain outstanding. See the [FINAL-UX-10 release record](FINAL-UX-10-RELEASE-READINESS.md).
 
 ### Catalog and data ownership
 
@@ -110,7 +110,7 @@ Historical Gmail synchronization runs in an API-hosted `BackgroundService`, with
 
 ## Production hosting and state
 
-Production uses Azure Container Apps (0.5 vCPU, 1 GiB, one replica) and Azure SQL Standard S0 (10 DTU). The API requires durable private storage for inbox data, Gmail state, project documents, public media and certificate-protected Data Protection keys. Startup requires mandatory storage and certificate configuration.
+The last recorded production configuration (2026-11-26) used Azure Container Apps (0.5 vCPU, 1 GiB, one replica) and Azure SQL Standard S0 (10 DTU). This is historical evidence, not a current live audit. The API requires durable private storage for inbox data, Gmail state, project documents, public media and certificate-protected Data Protection keys. Startup requires mandatory storage and certificate configuration.
 
 The public catalog and shared taxonomy have EF Core migrations. Migration presence in `main`, successful automated tests, or a healthy container do **not** independently establish that the corresponding changes are applied to production SQL. Review existing data, backup/restore readiness, and target database before authorizing schema changes. In particular, the shared-taxonomy consolidation has data-preservation checks and does not support automatic reversal.
 

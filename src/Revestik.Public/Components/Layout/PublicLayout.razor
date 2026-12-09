@@ -6,29 +6,78 @@
     var lang = Locale.FromUri(Navigation.Uri);
     var t = Locale.Get(lang);
     var activePage = SiteLinks.PageFromUri(Navigation.Uri);
+    var currentPath = new Uri(Navigation.Uri).AbsolutePath.TrimEnd('/');
+    // Editorial routes and project/product details use the corporate shell without the immersive Hero overlay.
+    var catalogPath = SiteLinks.Path(lang, 2);
+    var isProductDetail = currentPath.StartsWith(catalogPath + "/", StringComparison.Ordinal) &&
+        currentPath.Split('/', StringSplitOptions.RemoveEmptyEntries).Length == 3 &&
+        SiteLinks.IsKnownPublicRoute(Navigation.Uri);
+    var projectsPath = SiteLinks.Path(lang, 1);
+    var isProjectsIndex = currentPath == projectsPath;
+    var isProjectDetail = currentPath.StartsWith(projectsPath + "/", StringComparison.Ordinal) &&
+        currentPath.Split('/', StringSplitOptions.RemoveEmptyEntries).Length == 3 &&
+        SiteLinks.IsKnownPublicRoute(Navigation.Uri);
+    var isSolutions = currentPath == SiteLinks.Path(lang, 3);
+    var isAbout = currentPath == SiteLinks.Path(lang, 4);
+    var isContact = currentPath == SiteLinks.Path(lang, 5);
+    var isCart = SiteLinks.IsCartRoute(Navigation.Uri);
+    var isRegistration = currentPath == Revestik.Shared.Authentication.PublicAuthenticationRules.RegistrationPreviewPath;
+    if (isRegistration) activePage = -1;
+    var usesSolidCorporateHeader = isProductDetail || isProjectsIndex || isProjectDetail || isSolutions || isAbout || isContact || isCart || isRegistration;
+    var usesCorporateShell = (currentPath is "/es" or "/en" or "/de") ||
+        currentPath == catalogPath || usesSolidCorporateHeader;
     var publicSession = RequestContext?.User.Identity?.IsAuthenticated == true
         ? Revestik.Shared.Authentication.PublicAuthenticationRules.IsPublicCustomer(
             RequestContext.User) ? "customer" : "forbidden"
         : "guest";
 }
 <a class="skip-link" href="#main">@t.Skip</a>
-<header class="site-header">
-    <div class="header-shell">
-        <a class="brand" href="@SiteLinks.Path(lang, 0)" aria-label="REVESTIK — @t.Nav[0]">
-            <img class="corporate-logo corporate-logo-header" width="420" height="160" src="/assets/revestik-sidebar-logo.png" alt="REVESTIK" />
-        </a>
-        <button class="menu-toggle" type="button" aria-controls="primary-nav" aria-expanded="false" data-menu-toggle>
-            <span>@t.Menu</span><span aria-hidden="true">☰</span>
-        </button>
-        <nav id="primary-nav" class="primary-nav" aria-label="@t.Navigation">
-            @for (var i = 0; i < 5; i++)
-            {
-                var page = i;
-                <a href="@SiteLinks.Path(lang, page)" aria-current="@(activePage == page ? "page" : null)">@t.Nav[page]</a>
-            }
-        </nav>
-        <div class="header-tools">
-            <PublicAccountControls />
+@if (usesCorporateShell)
+{
+    <header class="site-header home-site-header @(usesSolidCorporateHeader ? "corporate-solid-header" : null)" data-home-header>
+        <div class="header-shell home-header-shell">
+            <a class="brand" href="@SiteLinks.Path(lang, 0)" aria-label="REVESTIK — @t.Nav[0]">
+                <img class="corporate-logo corporate-logo-header" width="420" height="160" src="/assets/revestik-sidebar-logo.png" alt="REVESTIK" />
+            </a>
+            <details class="home-navigation" data-home-navigation>
+                <summary class="home-menu-toggle">
+                    <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true" focusable="false"><path d="M3 6h18M3 12h18M3 18h18" /></svg>
+                    <span class="home-nav-visually-hidden">@t.Menu</span>
+                </summary>
+                <div class="home-nav-panel">
+                    <nav id="primary-nav" class="home-primary-nav" aria-label="@t.Navigation">
+                        @for (var i = 0; i < 5; i++)
+                        {
+                            var page = i;
+                            <a href="@SiteLinks.Path(lang, page)" aria-current="@(activePage == page ? "page" : null)">@t.Nav[page]</a>
+                        }
+                        <a class="home-mobile-contact" href="@SiteLinks.Path(lang, 5)">@t.Nav[5]</a>
+                    </nav>
+                    <div class="home-nav-tools">
+                        <details class="home-language" data-home-language>
+                            <summary>
+                                <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3a15 15 0 0 1 0 18M12 3a15 15 0 0 0 0 18"/></svg>
+                                <span class="home-nav-visually-hidden">@t.Language: </span><span>@lang.ToUpperInvariant()</span>
+                                <svg class="home-language-chevron" viewBox="0 0 16 16" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true" focusable="false"><path d="m4 6 4 4 4-4"/></svg>
+                            </summary>
+                            <nav class="home-language-links" aria-label="@t.Language">
+                                @foreach (var language in new[] { "es", "en", "de" })
+                                {
+                                    <a href="@SiteLinks.LanguagePath(language, Navigation.Uri)" lang="@language" aria-current="@(lang == language ? "true" : null)">
+                                        @(language == "en" ? "English" : language == "de" ? "Deutsch" : "Español")
+                                        @if (lang == language)
+                                        {
+                                            <span aria-hidden="true">&#10003;</span>
+                                        }
+                                    </a>
+                                }
+                            </nav>
+                        </details>
+                        <WhatsAppContactLink Language="@lang" CssClass="header-cta home-header-contact" Label="WhatsApp" />
+                    </div>
+                </div>
+            </details>
+            <PublicAccountControls HomeNavigation="true" />
             <a class="public-cart-link" href="@SiteLinks.CartPath(lang)" data-public-cart-link data-public-cart-session="@publicSession"
                aria-label="@(lang == "en" ? "Cart" : lang == "de" ? "Warenkorb" : "Carrito")"
                aria-current="@(SiteLinks.IsCartRoute(Navigation.Uri) ? "page" : null)">
@@ -39,21 +88,67 @@
                 </svg>
                 <span class="public-cart-count" data-public-cart-count hidden></span>
             </a>
-            <nav class="languages" aria-label="@t.Language">
-                @foreach (var language in new[] { "es", "en", "de" })
+        </div>
+    </header>
+}
+else
+{
+    <header class="site-header">
+        <div class="header-shell">
+            <a class="brand" href="@SiteLinks.Path(lang, 0)" aria-label="REVESTIK — @t.Nav[0]">
+                <img class="corporate-logo corporate-logo-header" width="420" height="160" src="/assets/revestik-sidebar-logo.png" alt="REVESTIK" />
+            </a>
+            <button class="menu-toggle" type="button" aria-controls="primary-nav" aria-expanded="false" data-menu-toggle>
+                <span>@t.Menu</span><span aria-hidden="true">☰</span>
+            </button>
+            <nav id="primary-nav" class="primary-nav" aria-label="@t.Navigation">
+                @for (var i = 0; i < 5; i++)
                 {
-                    <a href="@SiteLinks.LanguagePath(language, Navigation.Uri)" lang="@language" aria-current="@(lang == language ? "true" : null)">@language.ToUpperInvariant()</a>
+                    var page = i;
+                    <a href="@SiteLinks.Path(lang, page)" aria-current="@(activePage == page ? "page" : null)">@t.Nav[page]</a>
                 }
             </nav>
-            <WhatsAppContactLink Language="@lang" CssClass="header-cta" Label="WhatsApp" />
+            <div class="header-tools">
+                <PublicAccountControls />
+                <a class="public-cart-link" href="@SiteLinks.CartPath(lang)" data-public-cart-link data-public-cart-session="@publicSession"
+                   aria-label="@(lang == "en" ? "Cart" : lang == "de" ? "Warenkorb" : "Carrito")"
+                   aria-current="@(SiteLinks.IsCartRoute(Navigation.Uri) ? "page" : null)">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"
+                         stroke-linecap="round" stroke-linejoin="round" width="21" height="21" aria-hidden="true">
+                        <circle cx="9" cy="21" r="1"/><circle cx="20" cy="21" r="1"/>
+                        <path d="M1 1h4l2.6 13.1a2 2 0 0 0 2 1.6h9.8a2 2 0 0 0 2-1.6L23 6H6"/>
+                    </svg>
+                    <span class="public-cart-count" data-public-cart-count hidden></span>
+                </a>
+                <nav class="languages" aria-label="@t.Language">
+                    @foreach (var language in new[] { "es", "en", "de" })
+                    {
+                        <a href="@SiteLinks.LanguagePath(language, Navigation.Uri)" lang="@language" aria-current="@(lang == language ? "true" : null)">@language.ToUpperInvariant()</a>
+                    }
+                </nav>
+                <WhatsAppContactLink Language="@lang" CssClass="header-cta" Label="WhatsApp" />
+            </div>
         </div>
-    </div>
-</header>
+    </header>
+}
 @Body
-<footer class="site-footer">
+<footer class="site-footer @(usesCorporateShell ? "home-site-footer" : null)">
     <div class="footer-inner">
         <div class="footer-brand">
-            <strong class="footer-wordmark">REVESTIK</strong>
+            @if (usesCorporateShell)
+            {
+                <a class="home-footer-logo" href="@SiteLinks.Path(lang, 0)" aria-label="REVESTIK — @t.Nav[0]">
+                    <img src="/assets/revestik-sidebar-logo.png" alt="REVESTIK" width="420" height="160" loading="lazy" decoding="async" />
+                </a>
+                <a class="home-footer-top" href="#top" data-enhance-nav="false">
+                    <span>@L("Volver arriba", "Back to top", "Nach oben")</span>
+                    <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M12 19V5m-6 6 6-6 6 6" /></svg>
+                </a>
+            }
+            else
+            {
+                <strong class="footer-wordmark">REVESTIK</strong>
+            }
         </div>
         <div class="footer-columns">
             <nav aria-label="@t.FooterExplore">

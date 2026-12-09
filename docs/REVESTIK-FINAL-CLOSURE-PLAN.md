@@ -2,6 +2,23 @@
 
 **Baseline:** 2026-11-26, `68638b8118c9583662a85599736031eea080b365`. FINAL-02A decisions accepted; implementation of each remaining block requires separate approval. This document does not authorize launch.
 
+## Current local closure status — 2026-12-08
+
+The public redesign is locally accepted through FINAL-UX-10D. FINAL-UX-10E prepares the documentation-only candidate; verify its exact manifest before accepting it. The [FINAL-UX-10 release record](FINAL-UX-10-RELEASE-READINESS.md) is the current source for acceptance evidence and release gates. Preserve the historical decisions below; the following reconciliation applies to their local scope only.
+
+| Original block | Current disposition |
+| --- | --- |
+| FINAL-02B | Documentation synchronization prepared in 10E; local extraction/verification and separate Git approval remain open. |
+| FINAL-03A | COMPLETED locally: cart key migration 59 applied and verified; production schema and recovery review remain open. |
+| FINAL-03B | Local public sign-in, cart import, logout and consent owner-accepted; automated regression passed. Production OAuth/configuration acceptance remains open. |
+| FINAL-03C | Existing bounded media processing and maintenance retained; regression passed. Production media consistency, near-limit Linux upload/capacity and overlap/rollback acceptance remain open. |
+| FINAL-03D | Local ES/EN/DE, SEO prelaunch policy and HTTP gates verified. Legal review, accessibility assessment beyond available evidence, production configuration and indexing approval remain open. |
+| FINAL-04 | Local public commercial/browser acceptance and integrated regression complete. Production operational smoke remains open; do not infer every administrative workflow was manually exercised. |
+| FINAL-05 | CLOSED — NO CHANGE for the 10C performance audit; optional media query consolidation and test-memory improvements transferred to backlog. No new architecture or optimization work authorized. |
+| FINAL-06 | Local Release candidate regression passed; Git, CI, exact Linux artifact, recovery, production deployment/smoke and launch approvals remain separate. |
+
+## Historical closure plan — 2026-11-26
+
 ## Closed scope
 
 - Persistent publication, SQL-independent public reads and PDF (OPT-03A/B, OPT-04/08): CANCELLED. SQL remains authoritative.
@@ -10,7 +27,7 @@
 - SQL health hotfix, migration to S0 and Azure audit: COMPLETED within recorded evidence; see Azure checkpoint.
 - Historical Git staging/push obligations for already committed features: SUPERSEDED by current main; final acceptance not implied.
 
-## Remaining finite scope
+## Original remaining scope (historical)
 
 | Block | Acceptance / evidence required |
 | --- | --- |

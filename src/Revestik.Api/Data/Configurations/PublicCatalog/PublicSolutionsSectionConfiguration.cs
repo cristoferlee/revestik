@@ -11,7 +11,7 @@ public sealed class PublicSolutionsSectionConfiguration : IEntityTypeConfigurati
         b.ToTable("PublicSolutionsSections", t =>
         {
             t.HasCheckConstraint("CK_PublicSolutionsSections_Key",
-                "[Key] IN ('hero','approach','applications','interior-flooring','exterior-flooring','walls-facades','cta')");
+                "[Key] IN ('hero','approach','applications','interior-flooring','exterior-flooring','walls-facades','kitchen-furniture','stone-surfaces','cta')");
             // An uploaded photo is allowed only on the page's own hero row.
             t.HasCheckConstraint("CK_PublicSolutionsSections_HeroImage",
                 "([ImageStorageKey] IS NULL AND [ImageContentType] IS NULL) OR " +

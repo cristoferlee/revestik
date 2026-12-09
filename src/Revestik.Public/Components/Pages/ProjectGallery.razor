@@ -16,7 +16,8 @@
     </HeadContent>
 }
 
-<div class="featured-projects-grid">
+<div class="@(IsFeatured ? "featured-projects-grid home-project-showcase" : "featured-projects-grid project-portfolio-grid")"
+     id="@(IsFeatured ? "home-project-showcase-grid" : null)">
     @foreach (var project in items)
     {
         var src = $"/api/public/projects/images/{project.CoverImageId}";
@@ -25,11 +26,36 @@
                 <div class="featured-project-image">
                     <img class="revestik-project-preview-photo" src="@src" alt="@(PublicImageText.ForProject(project.CoverAlt, project.Name))"
                          loading="lazy" decoding="async" width="680" height="510" />
+                    @if (IsFeatured)
+                    {
+                        <span class="home-project-image-fallback" hidden>@L("Fotografía no disponible", "Photograph unavailable", "Foto nicht verfügbar")</span>
+                    }
+                    else
+                    {
+                        <span class="project-portfolio-image-fallback" hidden>@L("Fotografía no disponible", "Photograph unavailable", "Foto nicht verfügbar")</span>
+                    }
                 </div>
                 <div class="featured-project-description">
                     <p class="featured-project-category">@ProjectTypeLabel.Get(project.TypeCode, Language)</p>
-                    <h3>@project.Name</h3>
-                    <p>@project.Description</p>
+                    @if (IsFeatured)
+                    {
+                        <h3>@project.Name</h3>
+                        <p>@project.Description</p>
+                        <span class="home-project-detail-label">@L("Explorar proyecto", "Explore project", "Projekt entdecken") <span aria-hidden="true">&#8594;</span></span>
+                    }
+                    else
+                    {
+                        <h2>@project.Name</h2>
+                        @if (!string.IsNullOrWhiteSpace(project.Location))
+                        {
+                            <p class="project-portfolio-location">@project.Location</p>
+                        }
+                        @if (!string.IsNullOrWhiteSpace(project.Description))
+                        {
+                            <p class="project-portfolio-description">@project.Description</p>
+                        }
+                        <span class="project-portfolio-detail-label">@L("Explorar proyecto", "Explore project", "Projekt entdecken") <span aria-hidden="true">&#8594;</span></span>
+                    }
                 </div>
             </a>
             <PublicZoomAction Language="@Language" Gallery="@($"projects-{Language}")"
@@ -37,36 +63,105 @@
         </article>
     }
 </div>
-@if (loadFailed)
+@if (IsFeatured && !loadFailed && items.Count > 1)
+{
+    <div class="home-project-showcase-controls" data-project-showcase-controls hidden role="group"
+         aria-label="@L("Navegación de proyectos destacados", "Featured project navigation", "Navigation ausgewählter Projekte")">
+        <button type="button" data-project-showcase-prev aria-controls="home-project-showcase-grid"
+                aria-label="@L("Proyecto anterior", "Previous project", "Vorheriges Projekt")"><span aria-hidden="true">&#8592;</span></button>
+        <span data-project-showcase-status role="status" aria-live="polite" aria-atomic="true">01 / @items.Count.ToString("00")</span>
+        <button type="button" data-project-showcase-next aria-controls="home-project-showcase-grid"
+                aria-label="@L("Proyecto siguiente", "Next project", "Nächstes Projekt")"><span aria-hidden="true">&#8594;</span></button>
+    </div>
+}
+@if (loadFailed && IsFeatured)
 {
     <p role="alert">@L("No se pudieron cargar los proyectos. Intentá de nuevo.", "Projects could not be loaded. Please try again.", "Projekte konnten nicht geladen werden. Bitte erneut versuchen.")</p>
 }
-else if (items.Count == 0 && !IsFeatured)
+else if (items.Count == 0 && IsFeatured)
 {
-    @if (total == 0)
-    {
-        <p>@L("Todavía no hay proyectos publicados.", "No projects have been published yet.", "Es wurden noch keine Projekte veröffentlicht.")</p>
-        <p class="hero-actions"><a class="hero-action-primary" href="@SiteLinks.Path(Language, 5)">@L("Consultar por mi proyecto", "Ask about my project", "Mein Projekt besprechen")</a></p>
-    }
-    else
-    {
-        <p>@L("Esta página no tiene proyectos.", "There are no projects on this page.", "Auf dieser Seite werden keine Projekte angezeigt.")</p>
-        <p class="hero-actions"><a class="hero-action-primary" href="@SiteLinks.Path(Language, 1)">@L("Volver a la primera página", "Back to the first page", "Zurück zur ersten Seite")</a></p>
-    }
+    <div class="home-project-showcase-empty">
+        <p>@L("Todavía no hay proyectos destacados publicados. Conversemos sobre tu proyecto.", "No featured projects have been published yet. Let's discuss your project.", "Es wurden noch keine ausgewählten Projekte veröffentlicht. Sprechen wir über Ihr Projekt.")</p>
+        <a href="@SiteLinks.Path(Language, 5)">@L("Consultar por mi proyecto", "Ask about my project", "Mein Projekt besprechen") <span aria-hidden="true">&#8594;</span></a>
+    </div>
 }
-@if (!IsFeatured && !loadFailed && total > pageSize)
+else if (!IsFeatured && loadFailed)
 {
-    <nav class="catalog-pagination" aria-label="@L("Páginas de proyectos", "Project pages", "Projektseiten")">
-        @if (CurrentPage > 1)
+    <div class="project-portfolio-state project-portfolio-state-error">
+        <div role="alert">
+            <h2>@L("No pudimos cargar los proyectos", "We could not load the projects", "Die Projekte konnten nicht geladen werden")</h2>
+            <p>@L("Intentá nuevamente.", "Please try again.", "Bitte versuchen Sie es erneut.")</p>
+        </div>
+        <a class="project-portfolio-action" href="@PageUrl(CurrentPage)" data-enhance-nav="false">@L("Reintentar", "Try again", "Erneut versuchen") <span aria-hidden="true">&#8635;</span></a>
+    </div>
+}
+else if (!IsFeatured && items.Count == 0)
+{
+    <div class="project-portfolio-state">
+        @if (total == 0 && Page == 1)
         {
-            <a href="@(SiteLinks.Path(Language, 1) + "?page=" + (CurrentPage - 1))">← @L("Anterior", "Previous", "Zurück")</a>
+            <h2>@L("Próximamente, nuevos proyectos", "New projects coming soon", "Neue Projekte in Kürze")</h2>
+            <p>@L("Todavía no hay proyectos publicados. Conversemos sobre el tuyo.", "No projects have been published yet. Let's discuss yours.", "Es wurden noch keine Projekte veröffentlicht. Sprechen wir über Ihr Projekt.")</p>
+            <a class="project-portfolio-action project-portfolio-action-primary" href="@SiteLinks.Path(Language, 5)">@L("Consultar por mi proyecto", "Ask about my project", "Mein Projekt besprechen") <span aria-hidden="true">&#8594;</span></a>
         }
-        <span>@CurrentPage / @((total + pageSize - 1) / pageSize)</span>
-        @if (CurrentPage * pageSize < total)
+        else
         {
-            <a href="@(SiteLinks.Path(Language, 1) + "?page=" + (CurrentPage + 1))">@L("Siguiente", "Next", "Weiter") →</a>
+            <h2>@L("Esta página no tiene proyectos", "There are no projects on this page", "Auf dieser Seite gibt es keine Projekte")</h2>
+            <p>@L("Regresá al inicio del portafolio para explorar las obras disponibles.", "Return to the first page to explore the available projects.", "Kehren Sie zur ersten Seite zurück, um die verfügbaren Projekte zu entdecken.")</p>
+            <a class="project-portfolio-action" href="@PageUrl(1)">@L("Volver a la primera página", "Back to the first page", "Zurück zur ersten Seite") <span aria-hidden="true">&#8594;</span></a>
         }
-    </nav>
+    </div>
+}
+@if (!IsFeatured && !loadFailed && items.Count > 0)
+{
+    var pageCount = PageCount;
+    if (pageCount > 1 && CurrentPage <= pageCount)
+    {
+        <nav class="project-portfolio-pagination" aria-label="@L("Páginas de proyectos", "Project pages", "Projektseiten")">
+            <div class="project-portfolio-pagination-links">
+                @if (CurrentPage > 1)
+                {
+                    <a href="@PageUrl(CurrentPage - 1)" rel="prev" aria-label="@L("Página anterior", "Previous page", "Vorherige Seite")"><span aria-hidden="true">&#8592;</span></a>
+                }
+                else
+                {
+                    <span class="project-portfolio-page-disabled" aria-hidden="true">&#8592;</span>
+                }
+                @{ var previousPage = 0; }
+                @foreach (var number in VisiblePages(pageCount))
+                {
+                    if (previousPage > 0 && number - previousPage > 1)
+                    {
+                        <span class="project-portfolio-page-gap" aria-hidden="true">&hellip;</span>
+                    }
+                    if (number == CurrentPage)
+                    {
+                        <span aria-current="page" aria-label="@PageLabel(number)">@number</span>
+                    }
+                    else
+                    {
+                        <a href="@PageUrl(number)" aria-label="@PageLabel(number)">@number</a>
+                    }
+                    previousPage = number;
+                }
+                @if (CurrentPage < pageCount)
+                {
+                    <a href="@PageUrl(CurrentPage + 1)" rel="next" aria-label="@L("Página siguiente", "Next page", "Nächste Seite")"><span aria-hidden="true">&#8594;</span></a>
+                }
+                else
+                {
+                    <span class="project-portfolio-page-disabled" aria-hidden="true">&#8594;</span>
+                }
+            </div>
+            <p class="project-portfolio-page-summary">@L($"Página {CurrentPage} de {pageCount}", $"Page {CurrentPage} of {pageCount}", $"Seite {CurrentPage} von {pageCount}")</p>
+        </nav>
+    }
+    <section class="project-portfolio-contact" aria-labelledby="project-portfolio-contact-title">
+        <p class="eyebrow">@L("Tu próximo proyecto", "Your next project", "Ihr nächstes Projekt")</p>
+        <h2 id="project-portfolio-contact-title">@L("Construyamos espacios extraordinarios.", "Let's create extraordinary spaces.", "Gestalten wir außergewöhnliche Räume.")</h2>
+        <p>@L("Descubrí cómo nuestros materiales pueden transformar tu próximo proyecto.", "Discover how our materials can transform your next project.", "Entdecken Sie, wie unsere Materialien Ihr nächstes Projekt gestalten können.")</p>
+        <a class="project-portfolio-action project-portfolio-action-primary" href="@SiteLinks.Path(Language, 5)">@L("Conversemos sobre tu proyecto", "Let's discuss your project", "Sprechen wir über Ihr Projekt") <span aria-hidden="true">&#8594;</span></a>
+    </section>
 }
 
 @code {
@@ -83,6 +178,16 @@ else if (items.Count == 0 && !IsFeatured)
     private bool loadFailed;
     private bool IsFeatured => SiteLinks.PageFromUri(Navigation.Uri) == 0;
     private int CurrentPage => Math.Clamp(Page, 1, 10000);
+    // Match the existing reader's page limit and avoid overflow in ceiling division.
+    private int PageCount => (int)Math.Clamp(((long)total + pageSize - 1) / pageSize, 0L, 10000L);
+    private string PageUrl(int number) => SiteLinks.Path(Language, 1) +
+        (number == 1 ? "" : "?page=" + number.ToString(System.Globalization.CultureInfo.InvariantCulture));
+    private string PageLabel(int number) => $"{L("Página", "Page", "Seite")} {number}";
+    private IEnumerable<int> VisiblePages(int pageCount) => pageCount <= 5
+        ? Enumerable.Range(1, pageCount)
+        : new[] { 1, CurrentPage - 1, CurrentPage, CurrentPage + 1, pageCount }
+            .Where(number => number >= 1 && number <= pageCount)
+            .Distinct().OrderBy(number => number);
     private string L(string es, string en, string de) => Language switch { "en" => en, "de" => de, _ => es };
 
     protected override async Task OnParametersSetAsync()

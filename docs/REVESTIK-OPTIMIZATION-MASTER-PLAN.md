@@ -1,5 +1,7 @@
 # Revestik - Optimization Master Plan
 
+> **Acceptance update — 2026-12-08:** The [FINAL-UX-10 release record](FINAL-UX-10-RELEASE-READINESS.md) records the current local performance audit and regression. The 2026-11-26 resolution and historical plan below are retained; their implementation-status statements refer to that date. Bounded media processing and explicit administrator maintenance are implemented in the retained source; target-specific acceptance remains open. No publication layer, CDN, capacity change, automatic media repair or new optimization is authorized.
+
 > **Closure decision — 2026-11-26 (FINAL-02A, owner approved).** The original plan below is retained as historical evidence, not an active implementation checklist. Where it conflicts with this resolution, this resolution prevails. See [ROADMAP.md](ROADMAP.md) and [final closure plan](REVESTIK-FINAL-CLOSURE-PLAN.md).
 
 | Block | Resolution |

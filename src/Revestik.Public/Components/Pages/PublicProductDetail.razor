@@ -24,9 +24,15 @@
         Verified="@(!Error && Product is { IsPublished: true } && Product.Slug == Slug)"
         AvailableLanguages="@PublicSeoLanguages.ForProduct(Product)" />
 </HeadContent>
-<main id="main" class="subpage catalog-page">
+<main id="main" class="subpage catalog-page product-detail-page">
   <div class="subpage-inner catalog-product-detail" data-editor-product-id="@(Product?.Id)">
-    <nav class="project-detail-breadcrumb"><a href="@SiteLinks.Path(Lang,2)">@Locale.Get(Lang).Nav[2]</a> / <span aria-current="page">@(Product?.Text(Lang)?.Name ?? Slug)</span></nav>
+    <nav class="project-detail-breadcrumb product-detail-breadcrumb" aria-label="@L("Ruta de navegación", "Breadcrumb", "Brotkrumennavigation")">
+      <a href="@SiteLinks.Path(Lang, 0)">@Locale.Get(Lang).Nav[0]</a>
+      <span aria-hidden="true">/</span>
+      <a href="@SiteLinks.Path(Lang, 2)">@Locale.Get(Lang).Nav[2]</a>
+      <span aria-hidden="true">/</span>
+      <span aria-current="page">@(Product?.Text(Lang)?.Name ?? Slug)</span>
+    </nav>
     @if (Error)
     {
       <h1>@L("Producto no disponible", "Product unavailable", "Produkt nicht verfügbar")</h1>
@@ -38,32 +44,98 @@
     }
     else
     {
-      <h1>@(Product.Text(Lang)?.Name ?? Product.Slug)</h1>
-      @if (!string.IsNullOrWhiteSpace(Product.Brand)) { <p>@Product.Brand</p> }
-      <div class="catalog-gallery" aria-label="@L("Galería del producto", "Product gallery", "Produktgalerie")">
-        @foreach (var photo in Product.Images.OrderByDescending(i => i.Role == "ProductCover").ThenBy(i => i.DisplayOrder))
+      <div class="product-commerce-layout">
+        <header class="product-commerce-heading">
+          <p class="product-commerce-eyebrow">REVESTIK &middot; @Locale.Get(Lang).Nav[2]</p>
+          <h1>@(Product.Text(Lang)?.Name ?? Product.Slug)</h1>
+          @if (!string.IsNullOrWhiteSpace(Product.Brand))
+          {
+            <p class="product-commerce-brand">@Product.Brand</p>
+          }
+        </header>
+      <div class="catalog-gallery product-gallery" data-product-gallery role="group"
+           aria-label="@L("Galería del producto", "Product gallery", "Produktgalerie")">
+        @{
+            var photos = Product.Images.OrderByDescending(i => i.Role == "ProductCover").ThenBy(i => i.DisplayOrder).ToArray();
+            var unavailablePhoto = L("Fotografía no disponible", "Photograph unavailable", "Foto nicht verfügbar");
+        }
+        @if (photos.Length == 0)
         {
-          <button type="button" class="catalog-gallery-photo public-photo-trigger" data-public-image data-gallery="@Product.Slug"
-                  data-full-src="@($"/media/catalog/{photo.Id}")"
-                  data-image-label="@(PublicImageText.ForProduct(Product, photo, Lang))"
-                  aria-haspopup="dialog" aria-label="@L("Ampliar fotografía", "Enlarge photo", "Foto vergrößern")">
-            <img src="@($"/media/catalog/{photo.Id}")" alt="@(PublicImageText.ForProduct(Product, photo, Lang))" loading="@(photo.Role == "ProductCover" ? "eager" : "lazy")" width="1000" height="750" />
-            <span class="public-photo-zoom" aria-hidden="true">&#x2922;</span>
-          </button>
+          <p class="product-gallery-empty">@L("Este producto todavía no tiene fotografías.", "This product has no photographs yet.", "Für dieses Produkt sind noch keine Fotos vorhanden.")</p>
+        }
+        else
+        {
+          <div class="product-gallery-stage" data-product-stage hidden></div>
+          @if (photos.Length > 1)
+          {
+            <div class="product-gallery-controls" data-product-controls hidden>
+              <button type="button" data-product-prev aria-label="@L("Fotografía anterior", "Previous photograph", "Vorheriges Foto")">&#8592;</button>
+              <span data-product-count role="status" aria-live="polite">1 / @photos.Length</span>
+              <button type="button" data-product-next aria-label="@L("Fotografía siguiente", "Next photograph", "Nächstes Foto")">&#8594;</button>
+            </div>
+          }
+          <div class="product-gallery-photos" data-product-photos role="group"
+               aria-label="@L("Fotografías disponibles", "Available photographs", "Verfügbare Fotos")">
+            @for (var i = 0; i < photos.Length; i++)
+            {
+              var photo = photos[i];
+              var selectLabel = L($"Seleccionar fotografía {i + 1}", $"Select photograph {i + 1}", $"Foto {i + 1} auswählen");
+              var openLabel = L($"Abrir fotografía {i + 1} en el visor", $"Open photograph {i + 1} in viewer", $"Foto {i + 1} im Betrachter öffnen");
+              <button type="button" class="catalog-gallery-photo public-photo-trigger" data-public-image data-gallery="@Product.Slug"
+                      data-product-photo-index="@i" data-photo-select-label="@selectLabel" data-photo-open-label="@openLabel"
+                      data-full-src="@($"/media/catalog/{photo.Id}")"
+                      data-image-label="@(PublicImageText.ForProduct(Product, photo, Lang))" data-placeholder-note="@unavailablePhoto"
+                      aria-haspopup="dialog" aria-label="@openLabel">
+                <img src="@($"/media/catalog/{photo.Id}")" alt="@(PublicImageText.ForProduct(Product, photo, Lang))" loading="@(i == 0 ? "eager" : "lazy")" width="1000" height="750" />
+                <span class="product-gallery-fallback" data-product-photo-fallback hidden>@unavailablePhoto</span>
+                <span class="public-photo-zoom" aria-hidden="true">&#x2922;</span>
+              </button>
+            }
+          </div>
         }
       </div>
-      <p class="catalog-description">@(Product.Text(Lang)?.Description)</p>
-      @if (Product.Price is decimal price) { <p class="catalog-price">@price.ToString("N2") @Product.Currency / @Product.SalesUnit</p> }
-      <form class="public-cart-add-form" data-public-cart-add-form data-product-id="@Product.Id" data-product-slug="@Product.Slug">
-        <label for="public-cart-detail-quantity">@L("Cantidad", "Quantity", "Menge") @(string.IsNullOrWhiteSpace(Product.SalesUnit) ? "" : $"({Product.SalesUnit})")</label>
-        <div class="public-cart-add-controls">
-          <input id="public-cart-detail-quantity" type="number" name="quantity" value="1"
-                 min="0.001" max="10000" step="0.001" inputmode="decimal" required />
-          <button type="submit" data-public-cart-activate disabled>@L("Agregar al carrito", "Add to cart", "In den Warenkorb")</button>
+        <div class="product-commerce-panel">
+          @if (Product.Price is decimal price)
+          {
+            <p class="catalog-price product-commerce-price">
+              <span>@price.ToString("N2")</span>
+              @if (!string.IsNullOrWhiteSpace(Product.Currency))
+              {
+                <span class="product-commerce-unit">@Product.Currency</span>
+              }
+              @if (!string.IsNullOrWhiteSpace(Product.SalesUnit))
+              {
+                <span class="product-commerce-unit">/ @Product.SalesUnit</span>
+              }
+            </p>
+          }
+          else
+          {
+            <p class="catalog-price product-commerce-price">@L("Precio a consultar", "Price on request", "Preis auf Anfrage")</p>
+          }
+          <form class="public-cart-add-form" data-public-cart-add-form data-product-id="@Product.Id" data-product-slug="@Product.Slug">
+            <label for="public-cart-detail-quantity">@L("Cantidad", "Quantity", "Menge") @(string.IsNullOrWhiteSpace(Product.SalesUnit) ? "" : $"({Product.SalesUnit})")</label>
+            <div class="public-cart-add-controls">
+              <div class="product-quantity-control" data-product-quantity>
+                <button type="button" class="product-quantity-step" data-product-quantity-step="-1" hidden aria-label="@L("Reducir cantidad en uno", "Decrease quantity by one", "Menge um eins verringern")">&#8722;</button>
+                <input id="public-cart-detail-quantity" type="number" name="quantity" value="1"
+                       min="0.001" max="10000" step="0.001" inputmode="decimal" required />
+                <button type="button" class="product-quantity-step" data-product-quantity-step="1" hidden aria-label="@L("Aumentar cantidad en uno", "Increase quantity by one", "Menge um eins erhöhen")">+</button>
+              </div>
+              <button type="submit" data-public-cart-activate disabled>@L("Agregar al carrito", "Add to cart", "In den Warenkorb")</button>
+            </div>
+            <p class="public-cart-inline-hint">@L("Las cantidades y precios están sujetos a confirmación.", "Quantities and prices are subject to confirmation.", "Mengen und Preise müssen bestätigt werden.")</p>
+          </form>
+          <a class="back-home product-commerce-contact" href="@SiteLinks.Path(Lang,5)">@L("Consultar este producto", "Ask about this product", "Dieses Produkt anfragen") <span aria-hidden="true">→</span></a>
         </div>
-        <p class="public-cart-inline-hint">@L("Las cantidades y precios están sujetos a confirmación.", "Quantities and prices are subject to confirmation.", "Mengen und Preise müssen bestätigt werden.")</p>
-      </form>
-      <a class="back-home" href="@SiteLinks.Path(Lang,5)">@L("Consultar este producto", "Ask about this product", "Dieses Produkt anfragen") →</a>
+      </div>
+      @if (!string.IsNullOrWhiteSpace(Product.Text(Lang)?.Description))
+      {
+        <section class="product-commerce-description" aria-labelledby="product-description-title">
+          <h2 id="product-description-title">@L("Descripción del producto", "Product description", "Produktbeschreibung")</h2>
+          <p class="catalog-description">@(Product.Text(Lang)?.Description)</p>
+        </section>
+      }
     }
   </div>
 </main>

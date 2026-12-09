@@ -26,117 +26,138 @@
     <div class="subpage-inner">
         @if (loadFailed)
         {
-            <h1>@L("Proyecto temporalmente no disponible", "Project temporarily unavailable", "Projekt vorübergehend nicht verfügbar")</h1>
-            <p role="alert">@L("No pudimos consultar los datos. Intentá nuevamente.", "We could not load this project. Please try again.", "Dieses Projekt konnte nicht geladen werden. Bitte erneut versuchen.")</p>
+            <section class="project-case-state project-case-state-error" aria-labelledby="project-state-title">
+                <div role="alert">
+                    <h1 id="project-state-title">@L("Proyecto temporalmente no disponible", "Project temporarily unavailable", "Projekt vorübergehend nicht verfügbar")</h1>
+                    <p>@L("No pudimos consultar los datos. Intentá nuevamente.", "We could not load this project. Please try again.", "Dieses Projekt konnte nicht geladen werden. Bitte erneut versuchen.")</p>
+                </div>
+                @if (SiteLinks.IsProjectSlug(Slug))
+                {
+                    <a class="project-case-action" href="@(SiteLinks.Path(Lang, 1) + "/" + Uri.EscapeDataString(Slug))">@L("Reintentar", "Try again", "Erneut versuchen") <span aria-hidden="true">&#8635;</span></a>
+                }
+            </section>
         }
         else if (project is { } item)
         {
+            var cover = item.Photos.FirstOrDefault(photo => photo.Role == "ProjectCover");
+            var secondaryPhotos = item.Photos.Where(photo => cover is null || photo.Id != cover.Id).ToList();
+            var materials = MaterialSelection(item);
+            var hasMaterials = materials.Count > 0;
             <nav class="project-detail-breadcrumb" aria-label="@L("Ruta de navegación", "Breadcrumb", "Brotkrumennavigation")">
+                <a href="@SiteLinks.Path(Lang, 0)">@Locale.Get(Lang).Nav[0]</a>
+                <span aria-hidden="true">/</span>
                 <a href="@SiteLinks.Path(Lang, 1)">@L("Proyectos", "Projects", "Projekte")</a>
                 <span aria-hidden="true">/</span><span aria-current="page">@item.Name</span>
             </nav>
             <header class="project-detail-heading">
                 <p class="project-detail-category">@ProjectTypeLabel.Get(item.TypeCode, Lang)</p>
                 <h1>@item.Name</h1>
-                <p class="project-detail-lead">@item.Description</p>
             </header>
-            <section class="project-detail-photos" aria-label="@L("Galería fotográfica del proyecto", "Project photo gallery", "Projektfotogalerie")">
-                @foreach (var photo in item.Photos)
-                {
-                    var source = $"/api/public/projects/images/{photo.Id}";
-                    <div class="revestik-project-photo-stage @(photo.Role == "ProjectCover" ? "is-cover" : null)"
-                         style="@PhotoDimensions(photo)" @key="photo.Id">
-                        <button type="button" class="project-detail-photo public-photo-trigger"
-                                data-public-image data-gallery="@item.Slug" data-full-src="@source"
-                                data-image-label="@(PublicImageText.ForProject(photo.Alt, item.Name))" aria-haspopup="dialog"
-                                aria-label="@L("Ampliar fotografía", "Enlarge photograph", "Foto vergrößern")">
-                            <img src="@source" alt="@(PublicImageText.ForProject(photo.Alt, item.Name))" width="@photo.Width" height="@photo.Height"
-                                 loading="@(photo.Role == "ProjectCover" ? "eager" : "lazy")" decoding="async" />
-                            <span class="public-photo-zoom" aria-hidden="true">&#x2922;</span>
-                        </button>
-                        @if (photo.Tags.Count > 0)
-                        {
-                            <svg class="revestik-project-tag-lines" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">
-                                @foreach (var tag in photo.Tags)
-                                {
-                                    <line x1="@Coord(tag.AnchorX)" y1="@Coord(tag.AnchorY)" x2="@Coord(tag.LabelX)" y2="@Coord(tag.LabelY)" />
-                                    <circle cx="@Coord(tag.AnchorX)" cy="@Coord(tag.AnchorY)" r="0.7" />
-                                }
-                            </svg>
-                            <div class="revestik-project-tag-overlays">
-                                @foreach (var tag in photo.Tags)
-                                {
-                                    @if (tag.ProductAvailable && !string.IsNullOrWhiteSpace(tag.ProductSlug))
-                                    {
-                                        <a class="revestik-project-tag-pill" style="@Position(tag)"
-                                           href="@(SiteLinks.Path(Lang, 2) + "/" + Uri.EscapeDataString(tag.ProductSlug))">@tag.Label</a>
-                                    }
-                                    else
-                                    {
-                                        <span class="revestik-project-tag-pill is-unavailable" style="@Position(tag)"
-                                              title="@L("Material no disponible", "Material unavailable", "Material nicht verfügbar")">@tag.Label</span>
-                                    }
-                                }
-                            </div>
-                        }
-                    </div>
-                    @if (photo.Tags.Count > 0)
+            <div class="project-case-layout @(hasMaterials ? "has-materials" : null) @(secondaryPhotos.Count > 0 ? "has-gallery" : null)">
+                <div class="project-case-overview @(cover is null ? "without-cover" : null)">
+                    @if (cover is not null)
                     {
-                        <ul class="revestik-project-mobile-tags" aria-label="@L("Materiales de la fotografía", "Materials in this photograph", "Materialien auf diesem Foto")">
-                            @foreach (var tag in photo.Tags)
+                        @RenderPhoto(cover, item)
+                    }
+                    <div class="project-detail-information">
+                        @if (!string.IsNullOrWhiteSpace(item.Description))
+                        {
+                            <section class="project-case-story" aria-labelledby="project-overview-title">
+                                <p class="project-case-kicker">@L("El proyecto", "The project", "Das Projekt")</p>
+                                <h2 id="project-overview-title">@L("Sobre este proyecto", "About this project", "Über dieses Projekt")</h2>
+                                <p class="project-detail-lead">@item.Description</p>
+                            </section>
+                        }
+                        <section class="project-detail-facts" aria-labelledby="project-features-title">
+                            <h2 id="project-features-title">@L("Ficha del proyecto", "Project facts", "Projektübersicht")</h2>
+                            <dl>
+                                <div class="project-case-fact">
+                                    <dt>
+                                        <svg class="project-case-fact-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
+                                            <path d="M3 21h18M5 21V5l10-2v18M15 9h4v12M8 8h3M8 12h3M8 16h3" />
+                                        </svg>
+                                        @L("Tipo de proyecto", "Project type", "Projektart")
+                                    </dt>
+                                    <dd>@ProjectTypeLabel.Get(item.TypeCode, Lang)</dd>
+                                </div>
+                                @if (!string.IsNullOrWhiteSpace(item.Location))
+                                {
+                                    <div class="project-case-fact">
+                                        <dt>
+                                            <svg class="project-case-fact-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
+                                                <path d="M20 10c0 5-8 11-8 11S4 15 4 10a8 8 0 1 1 16 0Z" /><circle cx="12" cy="10" r="2.5" />
+                                            </svg>
+                                            @L("Ubicación", "Location", "Standort")
+                                        </dt>
+                                        <dd>@item.Location</dd>
+                                    </div>
+                                }
+                            </dl>
+                        </section>
+                    </div>
+                </div>
+                @if (hasMaterials)
+                {
+                    <aside class="project-case-materials" aria-labelledby="project-materials-title">
+                        <p class="project-materials-eyebrow">REVESTIK &middot; @L("SELECCIÓN", "SELECTION", "AUSWAHL")</p>
+                        <h2 id="project-materials-title">@L("Materiales utilizados", "Materials used", "Verwendete Materialien")</h2>
+                        <p>@L("Descubrí los acabados de este proyecto.", "Discover the finishes used in this project.", "Entdecken Sie die Oberflächen dieses Projekts.")</p>
+                        <p class="project-materials-count">@materials.Count @L(materials.Count == 1 ? "material" : "materiales", materials.Count == 1 ? "material" : "materials", materials.Count == 1 ? "Material" : "Materialien")</p>
+                        <ul class="project-materials-list">
+                            @foreach (var material in materials)
                             {
+                                var name = string.IsNullOrWhiteSpace(material.Label) ? material.ProductName : material.Label;
+                                if (string.IsNullOrWhiteSpace(name)) name = L("Material", "Material", "Material");
                                 <li>
-                                    @if (tag.ProductAvailable && !string.IsNullOrWhiteSpace(tag.ProductSlug))
+                                    @if (material.ProductAvailable && !string.IsNullOrWhiteSpace(material.ProductSlug))
                                     {
-                                        <a href="@(SiteLinks.Path(Lang, 2) + "/" + Uri.EscapeDataString(tag.ProductSlug))">@tag.Label</a>
+                                        <a href="@(SiteLinks.Path(Lang, 2) + "/" + Uri.EscapeDataString(material.ProductSlug))">
+                                            <span>@name</span><span aria-hidden="true">&#8599;</span>
+                                        </a>
                                     }
                                     else
                                     {
-                                        <span>@tag.Label — @L("no disponible", "unavailable", "nicht verfügbar")</span>
+                                        <div class="project-material-unavailable">
+                                            <span>@name</span>
+                                            <small>@L("No disponible", "Unavailable", "Nicht verfügbar")</small>
+                                        </div>
                                     }
                                 </li>
                             }
                         </ul>
-                    }
+                    </aside>
                 }
-            </section>
-            <div class="project-detail-information">
-                <section aria-labelledby="project-overview-title">
-                    <h2 id="project-overview-title">@L("Sobre este proyecto", "About this project", "Über dieses Projekt")</h2>
-                    <p>@item.Description</p>
-                </section>
-                <div class="project-detail-facts">
-                    <section aria-labelledby="project-features-title">
-                        <h2 id="project-features-title">@L("Características", "Features", "Merkmale")</h2>
-                        <p>@ProjectTypeLabel.Get(item.TypeCode, Lang)</p>
-                        @if (!string.IsNullOrWhiteSpace(item.Location))
-                        {
-                            <p>@item.Location</p>
-                        }
+                @if (secondaryPhotos.Count > 0)
+                {
+                    <section class="project-case-gallery" aria-labelledby="project-gallery-title">
+                        <p class="project-case-kicker">@L("Los espacios", "The spaces", "Die Räume")</p>
+                        <h2 id="project-gallery-title">@L("Galería del proyecto", "Project gallery", "Projektgalerie")</h2>
+                        <div class="project-detail-photos">
+                            @foreach (var photo in secondaryPhotos)
+                            {
+                                @RenderPhoto(photo, item)
+                            }
+                        </div>
                     </section>
-                    @if (item.Photos.Any(x => x.Tags.Count > 0))
-                    {
-                        <section aria-labelledby="project-materials-title">
-                            <h2 id="project-materials-title">@L("Materiales y acabados", "Materials and finishes", "Materialien und Oberflächen")</h2>
-                            <p>@L("Seleccioná las etiquetas en las fotografías para consultar los acabados disponibles.", "Select a photo label to explore available finishes.", "Wähle eine Fotobeschriftung, um verfügbare Oberflächen anzusehen.")</p>
-                        </section>
-                    }
-                </div>
+                }
             </div>
             <aside class="project-detail-contact" aria-label="@L("Asesoría en acabados", "Finishes consultation", "Beratung zu Oberflächen")">
-                <div>
-                    <h2>@L("¿Tenés un proyecto en mente?", "Planning a project?", "Planen Sie ein Projekt?")</h2>
-                    <p>@L("Conversemos sobre materiales y acabados para tus espacios.", "Let's discuss materials and finishes for your spaces.", "Sprechen wir über Materialien und Oberflächen für Ihre Räume.")</p>
-                </div>
+                <p class="project-case-kicker">@L("Tu próximo proyecto", "Your next project", "Ihr nächstes Projekt")</p>
+                <h2>@L("Transformemos tus espacios.", "Let's transform your spaces.", "Gestalten wir Ihre Räume neu.")</h2>
+                <p>@L("Conversemos sobre materiales y acabados para tus espacios.", "Let's discuss materials and finishes for your spaces.", "Sprechen wir über Materialien und Oberflächen für Ihre Räume.")</p>
                 <a class="project-detail-contact-link" href="@SiteLinks.Path(Lang, 5)">@L("Solicitar asesoría", "Request advice", "Beratung anfragen") <span aria-hidden="true">&#8594;</span></a>
             </aside>
         }
         else
         {
-            <h1>@L("Proyecto no disponible", "Project unavailable", "Projekt nicht verfügbar")</h1>
-            <p>@L("No encontramos un proyecto publicado con esta dirección.", "No published project was found at this address.", "Unter dieser Adresse wurde kein veröffentlichtes Projekt gefunden.")</p>
+            <section class="project-case-state" aria-labelledby="project-state-title">
+                <h1 id="project-state-title">@L("Proyecto no disponible", "Project unavailable", "Projekt nicht verfügbar")</h1>
+                <p>@L("No encontramos un proyecto publicado con esta dirección.", "No published project was found at this address.", "Unter dieser Adresse wurde kein veröffentlichtes Projekt gefunden.")</p>
+            </section>
         }
-        <a class="back-home" href="@SiteLinks.Path(Lang, 1)">@L("Volver a proyectos", "Back to projects", "Zurück zu Projekten") <span aria-hidden="true">&#8594;</span></a>
+        <nav class="project-case-return" aria-label="@L("Navegación de proyectos", "Project navigation", "Projektnavigation")">
+            <a class="project-case-action" href="@SiteLinks.Path(Lang, 1)"><span aria-hidden="true">&#8592;</span> @L("Volver a proyectos", "Back to projects", "Zurück zu Projekten")</a>
+        </nav>
     </div>
 </main>
 
@@ -153,6 +174,94 @@
         photo.Width > 0 && photo.Height > 0
             ? $"--project-photo-width:{photo.Width}px;--project-photo-ratio:calc({photo.Width} / {photo.Height})"
             : string.Empty;
+
+    // Keep the first occurrence of each known product, preferring a published link
+    // if a later tag resolves it. Tags without a product slug retain their identity.
+    private static List<ProjectHotspotDto> MaterialSelection(ProjectDetailDto item)
+    {
+        var result = new List<ProjectHotspotDto>();
+        var indices = new Dictionary<string, int>(StringComparer.Ordinal);
+        foreach (var tag in item.Photos.SelectMany(photo => photo.Tags))
+        {
+            if (string.IsNullOrWhiteSpace(tag.ProductSlug))
+            {
+                result.Add(tag);
+                continue;
+            }
+            if (indices.TryGetValue(tag.ProductSlug, out var index))
+            {
+                if (!result[index].ProductAvailable && tag.ProductAvailable) result[index] = tag;
+                continue;
+            }
+            indices.Add(tag.ProductSlug, result.Count);
+            result.Add(tag);
+        }
+        return result;
+    }
+
+    private RenderFragment RenderPhoto(ProjectPhotoDto photo, ProjectDetailDto item) => @<figure class="project-photo-figure" @key="photo.Id">
+        @{
+            var source = $"/api/public/projects/images/{photo.Id}";
+        }
+        <div class="project-photo-frame">
+            <div class="revestik-project-photo-stage @(photo.Role == "ProjectCover" ? "is-cover" : null)"
+                 style="@PhotoDimensions(photo)">
+                <button type="button" class="project-detail-photo public-photo-trigger"
+                        data-public-image data-project-photo data-gallery="@item.Slug"
+                            data-placeholder-note="@L("Fotografía no disponible", "Photograph unavailable", "Foto nicht verfügbar")" data-full-src="@source"
+                        data-image-label="@(PublicImageText.ForProject(photo.Alt, item.Name))" aria-haspopup="dialog"
+                        aria-label="@L("Ampliar fotografía", "Enlarge photograph", "Foto vergrößern")">
+                    <img src="@source" alt="@(PublicImageText.ForProject(photo.Alt, item.Name))" width="@photo.Width" height="@photo.Height"
+                         loading="@(photo.Role == "ProjectCover" ? "eager" : "lazy")" decoding="async" />
+                    <span class="project-photo-fallback" hidden>@L("Fotografía no disponible", "Photograph unavailable", "Foto nicht verfügbar")</span>
+                    <span class="public-photo-zoom" aria-hidden="true">&#x2922;</span>
+                </button>
+                @if (photo.Tags.Count > 0)
+                {
+                    <svg class="revestik-project-tag-lines" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">
+                        @foreach (var tag in photo.Tags)
+                        {
+                            <line x1="@Coord(tag.AnchorX)" y1="@Coord(tag.AnchorY)" x2="@Coord(tag.LabelX)" y2="@Coord(tag.LabelY)" />
+                            <circle cx="@Coord(tag.AnchorX)" cy="@Coord(tag.AnchorY)" r="0.7" />
+                        }
+                    </svg>
+                    <div class="revestik-project-tag-overlays">
+                        @foreach (var tag in photo.Tags)
+                        {
+                            @if (tag.ProductAvailable && !string.IsNullOrWhiteSpace(tag.ProductSlug))
+                            {
+                                <a class="revestik-project-tag-pill" style="@Position(tag)"
+                                   href="@(SiteLinks.Path(Lang, 2) + "/" + Uri.EscapeDataString(tag.ProductSlug))">@tag.Label</a>
+                            }
+                            else
+                            {
+                                <span class="revestik-project-tag-pill is-unavailable" style="@Position(tag)"
+                                      title="@L("Material no disponible", "Material unavailable", "Material nicht verfügbar")">@tag.Label</span>
+                            }
+                        }
+                    </div>
+                }
+            </div>
+        </div>
+        @if (photo.Tags.Count > 0)
+        {
+            <ul class="revestik-project-mobile-tags" aria-label="@L("Materiales de la fotografía", "Materials in this photograph", "Materialien auf diesem Foto")">
+                @foreach (var tag in photo.Tags)
+                {
+                    <li>
+                        @if (tag.ProductAvailable && !string.IsNullOrWhiteSpace(tag.ProductSlug))
+                        {
+                            <a href="@(SiteLinks.Path(Lang, 2) + "/" + Uri.EscapeDataString(tag.ProductSlug))">@tag.Label</a>
+                        }
+                        else
+                        {
+                            <span>@tag.Label — @L("no disponible", "unavailable", "nicht verfügbar")</span>
+                        }
+                    </li>
+                }
+            </ul>
+        }
+    </figure>;
 
     protected override async Task OnParametersSetAsync()
     {
