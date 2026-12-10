@@ -15,11 +15,13 @@ The unified host serves administration at `https://revestikcr.com/administracion
 
 See the [FINAL-UX-10 release record](FINAL-UX-10-RELEASE-READINESS.md) for the exact candidate, migration 59/60 risks, separate release approvals and ordered deployment/rollback gates.
 
+The README records newer owner-reported production evidence dated 2026-12-08 (healthy revision receiving 100% of traffic, 60/60 migrations and focused legal-hotfix checks). It is not a new live audit. SEO-02E on 2026-12-10 is local acceptance only; see the [SEO-02 checkpoint](SEO-02-LOCAL-ACCEPTANCE.md) for the candidate manifest.
+
 Distinguish **implemented in source**, **tested**, **deployed**, and **publicly released**. Do not infer one state from another. Repository-visible configuration, tests, and example deployment manifests are not an independent audit of live Azure settings.
 
 ## Build and release checks
 
-The following is the general build/publish workflow for a separately approved release on the exact candidate commit. The locally accepted 10D regression is not to be repeated solely for documentation changes; confirm CI and artifact identity before deployment:
+The following is the general build/publish workflow for a separately approved release on the exact candidate commit. The locally accepted 10D and SEO-02E regressions are not to be repeated solely for documentation changes; confirm CI and artifact identity before deployment:
 
 ```powershell
 cd C:\Projects\Revestik
@@ -101,6 +103,33 @@ For an **administrative-only** release, verify and record, at minimum:
 The **public beta launch requires separate approval** after content completion, mobile/accessibility and image checks, navigation/search/product detail validation, administrator-only editing checks, public/private data separation, SEO and `noindex` policy review, and a production-specific migration/backup and smoke-test plan. Do not describe Home/navbar/products being implemented as a completed public website launch.
 
 The inline editor requires Administrator and server-side CSRF/authorization checks. The legacy administrative iframe editor and message bridge were retired in commit `9cbd7d4`; the independent PDF preview iframe is not part of that cleanup.
+
+## Commercial SEO release and rollback gates (SEO-02)
+
+These are future verification and change-control requirements, **not authorization to execute a production change**. The SEO candidate was locally accepted through SEO-02E; no Azure or indexing change was made in SEO-02. The source/test manifest and detailed evidence are in [SEO-02-LOCAL-ACCEPTANCE.md](SEO-02-LOCAL-ACCEPTANCE.md).
+
+| Configuration | Environment variable | Required behavior |
+| --- | --- | --- |
+| `PublicSite:IndexingEnabled` | `PublicSite__IndexingEnabled` | Missing, malformed or false keeps prelaunch. True is permitted only after separate commercial activation approval. |
+| `PublicSite:BaseUrl` | `PublicSite__BaseUrl` | The validated origin must be `https://revestikcr.com` for commercial indexing. Confirm effective values on all serving revisions. |
+| Hosting environment | `ASPNETCORE_ENVIRONMENT` / `DOTNET_ENVIRONMENT` | Commercial eligibility requires actual Production environment. Verify the resolved environment; do not change it solely to bypass the gate. |
+
+Configuration is resolved per host, not an instant per-request toggle; activation or deactivation requires a separately approved configuration rollout/restart and traffic verification. The canonical base URL is also used by existing metadata, so review its effective value independently of the indexing flag. Do not change authentication or registration flags as part of SEO.
+
+### Ordered release gates
+
+1. Confirm local manifest and approved documentation, then obtain separate approval for scoped Git synchronization. Preserve unrelated changes; record exact candidate SHA and CI results. Do not assume a branch name proves image identity.
+2. Obtain separate approval for artifact creation and target readiness. Record image digest, revision, actual database migration history, storage and backup/restore status, ingress and public origin. SEO-02 introduces no schema migration; do not run one implicitly. Verify that the target is the approved environment and that single-process cache assumptions hold.
+3. Deploy only under a separate deployment approval, with indexing still disabled. Verify intended traffic, SQL-independent health, admin/public authentication and editor boundaries, localized pages, `noindex` and the sitemap returning 404. Verify that no sitemap is announced in robots. Retain an approved, compatible rollback artifact and record the evidence. Successful deployment does not enable indexing.
+4. Obtain separate commercial activation approval after content, translation, image, legal and public-release checks. Only then roll out the approved indexing flag and origin on the intended serving revision(s). Do not change proxy trust to make a host check pass.
+5. Verify anonymous HTTPS on the approved domain: eligible localized pages return 200 with a single `index,follow` meta and no blocking HTTP robots directive; valid canonical/hreflang and public metadata agree; verified media return successful allowed image responses without blocking robots; editor, authenticated, cart, legal, administration, unavailable content, private media and unsupported variants remain non-indexable. Test only with authorized, non-sensitive data. Confirm `/api/health` remains SQL-independent.
+6. Verify `/robots.txt` announces exactly the configured sitemap URL and allows the reviewed public media routes while retaining admin/general API restrictions. Fetch `/sitemap.xml` (200 XML when available); validate canonical URLs, verified translations and image associations. During content mutations or generation failure, 503 with Retry-After 60 is expected; do not publish incomplete XML. Monitor errors and SQL reads without creating periodic sitemap probes that wake SQL. Submit the sitemap to search tools only under separately approved commercial publication; search engines control their own discovery/indexing schedule.
+
+### Cache and deactivation
+
+The sitemap is generated on demand, with a two-hour process-local memory cache. The generation gate coalesces concurrent requests and covered content mutations invalidate before write, including failed writes conservatively. Covered POST/PUT/PATCH/DELETE route families: `/api/admin/public-site`, `/api/admin/public-catalog`, `/api/admin/public-projects`, `/api/product-categories`, `/api/product-subcategories`, `/api/units-of-measure`. A generation overlapping a mutation is discarded. Warm cache hits avoid generation queries; the tested cold generation uses three reads. Robots does not query SQL. No new recurring worker or persistent publication store is introduced. Direct database writes, overlapping serving revisions and multiple replicas are outside the coordinated invalidation boundary; review separately before using them. HTTP discovery responses are `no-store`; that is distinct from server-side memory caching.
+
+If commercial indexing must be withdrawn, obtain approval to roll out `PublicSite__IndexingEnabled=false` (or an approved compatible prelaunch artifact). Confirm all active traffic is on disabled configuration: robots no longer advertises the sitemap, sitemap returns 404, and page/media noindex protections are restored. Keep authenticated and private boundaries intact; confirm application health and existing authentication after rollout. No SEO database rollback is required. A prior artifact must be compatible with current SQL and media formats; do not revert business schema or files without a distinct recovery approval. Previously indexed URLs may persist until crawled or handled by search-engine removal tools; rollback is not an immediate deindex guarantee.
 
 ## Recovery and outstanding operational risks
 

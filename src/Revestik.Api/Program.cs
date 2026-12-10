@@ -162,6 +162,8 @@ builder.Services.AddDbContext<RevestikDbContext>(options => options.UseSqlServer
 builder.Services.AddRevestikAuthentication(builder.Configuration);
 builder.Services.AddRevestikPublicSite(builder.Configuration, builder.Environment);
 builder.Services.AddSingleton<Revestik.Api.Services.PublicSeoSitemapService>();
+builder.Services.AddSingleton<IPublicSeoSitemapSource>(services =>
+    services.GetRequiredService<Revestik.Api.Services.PublicSeoSitemapService>());
 builder.Services.AddScoped<UserAdministrationService>();
 builder.Services.AddScoped<PublicCustomerAdministrationService>();
 builder.Services.AddScoped<PublicCartService>();
@@ -339,23 +341,30 @@ app.UseRateLimiter();
 app.UseAuthorization();
 app.UseOutputCache();
 
-// Invalidate the public Home cache after successful authorized content mutations.
-// This also covers shared catalog classifications that affect featured products.
+// Keep the sitemap unavailable during relevant content mutations. A generation
+// that overlaps a mutation must not repopulate the cache with stale URLs.
+// Preserve the existing successful-mutation Home cache eviction.
 app.Use(async (context, next) =>
 {
+    var path = context.Request.Path;
+    var contentMutation = context.Request.Method is ("POST" or "PUT" or "PATCH" or "DELETE") &&
+        (path.StartsWithSegments("/api/admin/public-site") ||
+         path.StartsWithSegments("/api/admin/public-catalog") ||
+         path.StartsWithSegments("/api/admin/public-projects") ||
+         path.StartsWithSegments("/api/product-categories") ||
+         path.StartsWithSegments("/api/product-subcategories") ||
+         path.StartsWithSegments("/api/units-of-measure"));
+
+    using var mutation = contentMutation &&
+        context.RequestServices.GetRequiredService<PublicSeoIndexingConfiguration>()
+            .CanEnableCommercialIndexing
+        ? context.RequestServices.GetRequiredService<Revestik.Api.Services.PublicSeoSitemapService>()
+            .BeginContentMutation()
+        : null;
+
     await next(context);
 
-    if (context.Request.Method is not ("POST" or "PUT" or "PATCH" or "DELETE") ||
-        context.Response.StatusCode is < 200 or >= 300)
-        return;
-
-    var path = context.Request.Path;
-    if (path.StartsWithSegments("/api/admin/public-site") ||
-        path.StartsWithSegments("/api/admin/public-catalog") ||
-        path.StartsWithSegments("/api/admin/public-projects") ||
-        path.StartsWithSegments("/api/product-categories") ||
-        path.StartsWithSegments("/api/product-subcategories") ||
-        path.StartsWithSegments("/api/units-of-measure"))
+    if (contentMutation && context.Response.StatusCode is >= 200 and < 300)
     {
         await context.RequestServices.GetRequiredService<IOutputCacheStore>()
             .EvictByTagAsync("revestik-public-home", CancellationToken.None);

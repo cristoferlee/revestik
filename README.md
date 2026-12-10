@@ -45,6 +45,7 @@ The public website complements business operations with multilingual content and
 - Administrator-only inline editing on the public site, protected by server-side authentication and authorization.
 - Responsive layouts for desktop and mobile experiences.
 - Server-enforced public visibility, with private customer, project, inventory-cost, and financial data kept outside public responses.
+- A locally verified, configuration-gated commercial SEO candidate: multilingual canonical and hreflang metadata, public image eligibility, and on-demand XML sitemap discovery. This candidate has not been deployed or commercially enabled.
 
 ## System architecture
 
@@ -114,6 +115,8 @@ flowchart LR
 
 **Owner-reported local regression evidence:** The December 8, 2026 FINAL-UX-10D release-candidate run passed 1,718 of 1,718 xUnit tests and 9 of 9 JavaScript scenarios. This was the local release-candidate regression, not a full regression run against the subsequent production hotfix commit. The separate focused hotfix verification reported 76 of 76 tests passed; that focused result does not represent a full-suite run.
 
+**Latest local SEO candidate evidence (December 10, 2026):** SEO-02E passed **1,859 of 1,859 xUnit tests**, with zero failed or skipped tests, in 15 minutes 13 seconds. The 14-file source/test manifest was verified before and after the run. SQL integration reused one container and one migrated disposable template across 93 restores and cleanups. This is local evidence for the SEO candidate, not production verification or a new JavaScript run. See the [SEO-02 acceptance record](docs/SEO-02-LOCAL-ACCEPTANCE.md).
+
 ## Production deployment and release status
 
 Revestik is deployed to production with a publicly accessible customer-facing website. The following results are **owner-reported verification from December 8, 2026, Costa Rica local time**; they are dated evidence, not checks executed during this README update or a statement of current live health.
@@ -127,7 +130,7 @@ Revestik is deployed to production with a publicly accessible customer-facing we
 | Release-candidate regression | The separate local run passed 1,718 of 1,718 xUnit tests and 9 of 9 JavaScript scenarios. The evidence does not establish that the full regression suite ran against the final hotfix commit. |
 | Public account registration | Registration remained restricted at the time of verification; this is not evidence that public registration is available. |
 | Commercial launch | The verification does not establish formal commercial launch approval. Public reachability and a healthy deployment are separate from that decision. |
-| Search indexing | Legal pages retained `noindex`. This verification does not establish search-indexing approval for the public site. |
+| Search indexing | Legal pages retained `noindex`. SEO-02 is locally verified, but deployment and commercial indexing activation have not been approved or performed in this work. |
 
 These results do not establish current infrastructure health beyond the dated verification, public-registration availability, independent penetration testing, disaster-recovery readiness, or guaranteed uptime. Do not infer those conditions from the reported checks, local test results, or CI.
 
@@ -182,6 +185,7 @@ Some integration tests require Docker and SQL Server Testcontainers. See [DEVELO
   - [ADR-004: Public content publication](docs/adr/004-publication-architecture.md)
   - [ADR-005: Hosting and CDN](docs/adr/005-hosting-and-cdn.md)
   - [ADR-006: Container resource allocation](docs/adr/006-container-resource-allocation.md)
+- [SEO-02 commercial indexing — local acceptance, metrics, source manifest and release gates](docs/SEO-02-LOCAL-ACCEPTANCE.md)
 - [FINAL-UX-10 release readiness — local acceptance and outstanding production gates](docs/FINAL-UX-10-RELEASE-READINESS.md)
 - [Azure production and cost checkpoint — historical, November 26, 2026](docs/AZURE-COST-OPTIMIZATION-CHECKPOINT-20261126.md)
 - [Repository contribution and approval workflow](AGENTS.md)
