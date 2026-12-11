@@ -3,70 +3,73 @@
 @using Revestik.Public.Hosting
 @inject NavigationManager Navigation
 @inject IConfiguration Configuration
+@inject PublicSeoIndexingConfiguration IndexingConfiguration
 
 @{
     var editing = RequestContext is { } request &&
         request.User.Identity?.IsAuthenticated == true &&
         request.User.IsInRole("Administrator") &&
         PublicEditorAccess.IsEditorRequested(request);
+    var links = Verified &&
+        RequestContext is { } context &&
+        PublicSeoResponse.ResolvedStatus(context) == StatusCodes.Status200OK &&
+        !editing
+            ? PublicSeoUrls.ForVerifiedContent(
+                Navigation.Uri,
+                Configuration["PublicSite:BaseUrl"],
+                AvailableLanguages)
+            : null;
+    // Use the existing content/translation verification, not the route shape.
+    var verifiedCanonical = !string.IsNullOrWhiteSpace(Title) &&
+        !string.IsNullOrWhiteSpace(Description)
+            ? links?.Canonical : null;
 }
 
-@if (PublicSeoResponse.UsesResolvedHead(Navigation.Uri))
+@if (PublicSeoPolicy.UsesResolvedHead(Navigation.Uri, IndexingConfiguration))
 {
-    <meta name="robots" content="@PublicSeoPolicy.HtmlDirective(true, editing, PublicSeoResponse.ResolvedStatus(RequestContext))" />
+    <meta name="robots" content="@PublicSeoPolicy.ResolveHtmlDirective(IndexingConfiguration, RequestContext, true, editing, PublicSeoResponse.ResolvedStatus(RequestContext), verifiedCanonical)" />
 }
 
-@if (Verified &&
-    RequestContext is { } context &&
-    PublicSeoResponse.ResolvedStatus(context) == StatusCodes.Status200OK &&
-    !editing)
+@if (links is not null)
 {
-    var links = PublicSeoUrls.ForVerifiedContent(
-        Navigation.Uri,
-        Configuration["PublicSite:BaseUrl"],
-        AvailableLanguages);
-
-    if (links is not null)
+    if (EmitCanonical)
     {
-        if (EmitCanonical)
+        <link rel="canonical" href="@links.Canonical" />
+        @foreach (var alternate in links.Alternates)
         {
-            <link rel="canonical" href="@links.Canonical" />
-            @foreach (var alternate in links.Alternates)
-            {
-                <link rel="alternate" hreflang="@alternate.Language" href="@alternate.Url" />
-            }
+            <link rel="alternate" hreflang="@alternate.Language" href="@alternate.Url" />
+        }
+    }
+
+    if (!string.IsNullOrWhiteSpace(Title) &&
+        !string.IsNullOrWhiteSpace(Description))
+    {
+        var image = PublicSeoMetadata.SocialImage(
+            links.Canonical, ImagePath);
+
+        <meta property="og:type" content="website" />
+        <meta property="og:site_name" content="REVESTIK" />
+        <meta property="og:title" content="@Title" />
+        <meta property="og:description" content="@Description" />
+        <meta property="og:url" content="@links.Canonical" />
+
+        if (image is not null)
+        {
+            <meta property="og:image" content="@image" />
         }
 
-        if (!string.IsNullOrWhiteSpace(Title) &&
-            !string.IsNullOrWhiteSpace(Description))
+        var json = PublicSeoStructuredData.Build(
+            links.Canonical,
+            Title,
+            Description,
+            ImagePath,
+            StructuredProduct,
+            StructuredProject);
+
+        if (json is not null)
         {
-            var image = PublicSeoMetadata.SocialImage(
-                links.Canonical, ImagePath);
-
-            <meta property="og:type" content="website" />
-            <meta property="og:site_name" content="REVESTIK" />
-            <meta property="og:title" content="@Title" />
-            <meta property="og:description" content="@Description" />
-            <meta property="og:url" content="@links.Canonical" />
-
-            if (image is not null)
-            {
-                <meta property="og:image" content="@image" />
-            }
-
-            var json = PublicSeoStructuredData.Build(
-                links.Canonical,
-                Title,
-                Description,
-                ImagePath,
-                StructuredProduct,
-                StructuredProject);
-
-            if (json is not null)
-            {
-                @((MarkupString)("<script type=\"application/ld+json\">" +
-                    json + "</script>"))
-            }
+            @((MarkupString)("<script type=\"application/ld+json\">" +
+                json + "</script>"))
         }
     }
 }

@@ -1,6 +1,6 @@
 # Security model
 
-> Security design baseline: 2026-11-10; local acceptance update: 2026-12-08. This describes the repository-visible security design and the production behavior reported by the project owner. It is not an independent audit of the live Azure environment.
+> Security design baseline: 2026-11-10; local acceptance update: 2026-12-10. This describes the repository-visible security design and the production behavior reported by the project owner. It is not an independent audit of the live Azure environment.
 
 ## Security boundary
 
@@ -33,6 +33,17 @@ The legacy administrative iframe editor and message bridge were retired in commi
 
 **Public-release gate:** On 2026-11-26 the owner verified that the public root redirects to `/es` and returns HTTP 200. Anonymous reachability is not formal commercial launch approval; indexing and public authentication changes require separate approval. Public Google login and registration default to disabled in source configuration; enabling either in production requires separate release approval. Production configuration has not been changed by FINAL-03B. Verify actual ingress and anonymous routes; noindex is not access control.
 
+### Search-indexing boundary (SEO-02, local candidate)
+
+Robots directives and sitemap discovery are not authentication, authorization or a guarantee of search-engine behavior. The existing Identity, public visibility, editor, antiforgery, private storage and rate-limit controls remain authoritative. Commercial SEO is opt-in and fails closed on missing/invalid settings or an ineligible host.
+
+- Only eligible anonymous GET/HEAD HTML requests can remove the blocking HTTP robots directive and emit `index,follow`; the final response must match the request-local verified canonical and resolved status. Authenticated pages, editor routes/variants, legal/cart/administrative pages, private data, unsupported queries and errors remain non-indexable. Existing explicit strict editor/error protections remain in place; prelaunch directives are preserved when disabled.
+- Images must match a reviewed public endpoint identity with anonymous metadata and no authorization metadata, a canonical path, HTTP 200, an allowed image MIME type, positive content length up to 5 MiB and no Content-Disposition. Only the reviewed Solutions hero version query is permitted; GIF eligibility is limited to catalog routes. The header policy relies on existing endpoint checks and response metadata, not a new byte-level image validator. It does not authorize new access to media or arbitrary files.
+- Robots disallows administration and general API crawling, with narrow allowances for reviewed public media. Sitemap XML is generated from eligible public records only, using a validated configured origin. Temporary generation failures return 503 without partial XML or client-visible exception details. Administrative and staged media, private documents, unauthorized requests and unknown resources do not become indexable.
+- Host/scheme handling depends on the existing trusted proxy configuration. Never relax proxy trust, cookies, authorization or storage permissions to enable search indexing. Noindex must not be used to protect sensitive information.
+
+See the [SEO-02 acceptance record](SEO-02-LOCAL-ACCEPTANCE.md) for local test evidence; target-specific verification is still required before release.
+
 ## Production security controls
 
 Repository-visible controls include secure antiforgery cookies, request rate limiting, HTTPS redirection, HSTS, restrictive response headers, sanitized production exceptions, and explicit reverse-proxy trust configuration. Forwarded-header trust and external OAuth redirects require environment-specific review; do not widen trusted proxies or CORS merely to accommodate a local development issue.
@@ -58,7 +69,7 @@ For security-sensitive changes, verify anonymous access, authenticated role and 
 
 A passing UI smoke test, an HTTP 401 at one route, or green CI does **not** constitute a penetration test or independently audited compliance. Historical test counts are not guarantees for a new revision. See [OPERATIONS.md](OPERATIONS.md), [ARCHITECTURE.md](ARCHITECTURE.md), and the accepted [authentication ADR](adr/002-authentication.md) for related deployment and design responsibilities.
 
-Public cart ownership remains server-scoped. The cart key-width correction (migration 59) was verified locally, not in production. FINAL-UX-10B owner-accepted public Google login, consent, cart isolation, logout and editor access; the 27 HTTP checks included anonymous cart/admin denial, unknown API 404 and prelaunch discovery controls. FINAL-UX-10D passed 1,718 tests and nine cart JavaScript scenarios. See the [FINAL-UX-10 release record](FINAL-UX-10-RELEASE-READINESS.md) for evidence and remaining production checks. Production OAuth, CSRF and role/resource boundaries, secrets, storage, recovery, legal review and launch gates still require target-specific acceptance.
+Public cart ownership remains server-scoped. The cart key-width correction (migration 59) was verified locally during FINAL-UX-10; the owner subsequently reported 60/60 applied migrations on 2026-12-08 (see the README). That report is not a fresh production audit. FINAL-UX-10B owner-accepted public Google login, consent, cart isolation, logout and editor access; the 27 HTTP checks included anonymous cart/admin denial, unknown API 404 and prelaunch discovery controls. FINAL-UX-10D passed 1,718 tests and nine cart JavaScript scenarios. The later SEO-02E run passed 1,859/1,859 xUnit tests; it did not repeat the JavaScript scenarios or constitute a penetration test. See the [FINAL-UX-10 release record](FINAL-UX-10-RELEASE-READINESS.md) for evidence and remaining production checks. Production OAuth, CSRF and role/resource boundaries, secrets, storage, recovery, legal review and launch gates still require target-specific acceptance.
 
 ## Public customer session controls (FINAL-03B)
 

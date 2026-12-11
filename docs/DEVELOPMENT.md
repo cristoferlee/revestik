@@ -95,9 +95,24 @@ dotnet test .\tests\Revestik.Api.Tests\Revestik.Api.Tests.csproj `
 node .\tests\Revestik.Api.Tests\PublicCart\public-cart-guest.spec.cjs
 ```
 
-The 10D run used `REVESTIK_SQL_USE_MIGRATIONS=0` and a `REVESTIK_SQL_TIMINGS_PATH` outside Git to record template/restore operations. Test databases are isolated from the local business database. Preserve existing SQL memory limits and avoid unnecessary fixture initialization. Restore temporary environment overrides after the run. Do not repeat the accepted 10D full regression solely for Markdown changes.
+The 10D and SEO-02E runs used `REVESTIK_SQL_USE_MIGRATIONS=0` and a `REVESTIK_SQL_TIMINGS_PATH` outside Git to record template/restore operations. Test databases are isolated from the local business database. Preserve existing SQL memory limits and avoid unnecessary fixture initialization. Restore temporary environment overrides after the run. Do not repeat an accepted full regression solely for Markdown changes. SEO-02E passed 1,859/1,859 Release tests in 15 min 13 s on 2026-12-10, using two conservative xUnit workers and the existing Release build. The separate JavaScript evidence remains the earlier 10D run.
 
 CI restores/builds/tests and verifies published administrative assets. The owner reported 1,409/1,409 Release regression tests and successful CI for `68638b8` on 2026-11-25. These are historical results, not a new test execution. SQL/Testcontainers readiness may affect tests.
+
+### SEO candidate verification
+
+Normal Development startup remains prelaunch even if a commercial flag is supplied. Commercial behavior is exercised by isolated Production-mode test hosts with a test-only approved origin (`https://revestikcr.com`), not by changing the developer's hosts file, live DNS, or Azure settings. Keep the ordinary local business database separate from test fixtures. The optional standalone host must fail closed for sitemap discovery without a registered source.
+
+For a future approved focused regression after a source change, reuse an up-to-date Release build and run only the relevant class filters. Examples (not a request to repeat the accepted SEO-02E run):
+
+```powershell
+dotnet test .\tests\Revestik.Api.Tests\Revestik.Api.Tests.csproj `
+    --configuration Release --no-build --no-restore `
+    --filter "FullyQualifiedName~PublicSeoCommercial|FullyQualifiedName~PublicSeoIndexingConfigurationTests|FullyQualifiedName~PublicSeoDiscoveryTests" `
+    --verbosity minimal
+```
+
+`PublicSeoSitemapSqlTests` and `PublicSeoSitemapInvalidationSqlTests` require the existing disposable SQL Server fixture; do not start SQL for pure metadata/policy tests. Capture TRX and SQL timing diagnostics outside Git; restore temporary environment overrides. With a TRX logger, xUnit diagnostic output may appear only in the TRX. Check `SEO_SITEMAP_IMAGE_SQL_READS` there before treating missing console markers as a failed measurement. The approved integrated run and normalized source manifest are recorded in the [SEO-02 acceptance record](SEO-02-LOCAL-ACCEPTANCE.md). Local test success does not authorize activation.
 
 ## Database and migrations
 
@@ -105,7 +120,7 @@ EF Core migrations must be reviewed for schema and data impact, database target,
 
 ## Public site and visual editor status
 
-Public pages and inline editing are implemented and locally accepted through FINAL-UX-10D (1,718/1,718 xUnit and 9/9 JavaScript). Production deployment and launch acceptance remain outstanding; see the [FINAL-UX-10 release record](FINAL-UX-10-RELEASE-READINESS.md). Administrative editing requires an authenticated `Administrator`; presentation intent never grants authorization. The legacy administrative iframe editor and message bridge were retired in commit `9cbd7d4`; the independent PDF preview iframe is not part of that cleanup.
+Public pages and inline editing were locally accepted through FINAL-UX-10D (1,718/1,718 xUnit and 9/9 JavaScript). Later owner-reported production evidence is recorded in the README. SEO-02 deployment and commercial activation remain outstanding; see the [FINAL-UX-10 release record](FINAL-UX-10-RELEASE-READINESS.md). Administrative editing requires an authenticated `Administrator`; presentation intent never grants authorization. The legacy administrative iframe editor and message bridge were retired in commit `9cbd7d4`; the independent PDF preview iframe is not part of that cleanup.
 
 ## Contribution and change control
 

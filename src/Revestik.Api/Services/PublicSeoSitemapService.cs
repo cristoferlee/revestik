@@ -5,6 +5,7 @@ using Revestik.Api.Models.PublicCatalog;
 using Revestik.Api.Services.PublicCatalog;
 using Revestik.Api.Services.PublicProjects;
 using Revestik.Public;
+using Revestik.Public.Hosting;
 using Revestik.Public.Services;
 
 namespace Revestik.Api.Services;
@@ -15,56 +16,107 @@ namespace Revestik.Api.Services;
 /// </summary>
 public sealed class PublicSeoSitemapService(
     IServiceScopeFactory scopeFactory,
-    IMemoryCache cache) : IDisposable
+    IMemoryCache cache) : IPublicSeoSitemapSource, IDisposable
 {
     private const int MaximumRowsPerSource = 5000;
     private const int MaximumContentEntries = 10000;
 
+    private static readonly TimeSpan CacheLifetime = TimeSpan.FromHours(2);
     private readonly SemaphoreSlim gate = new(1, 1);
+    private readonly object stateLock = new();
+    private readonly object cacheKey = new();
+    private long generation;
+    private int activeMutations;
 
-    private sealed record CacheKey(string Origin);
+    private sealed record CachedSitemap(string Origin, string Xml);
+
+    // Called around content mutations after authorization. Invalidate before
+    // the write and suppress generation until every overlapping write finishes.
+    // Even failed requests invalidate conservatively: a commit may have occurred
+    // before an exception or cancellation prevented the success response.
+    public IDisposable BeginContentMutation()
+    {
+        lock (stateLock)
+        {
+            generation++;
+            activeMutations++;
+            cache.Remove(cacheKey);
+            return new MutationLease(this);
+        }
+    }
+
+    private void EndContentMutation()
+    {
+        lock (stateLock)
+            activeMutations--;
+    }
+
+    private sealed class MutationLease(PublicSeoSitemapService owner) : IDisposable
+    {
+        private PublicSeoSitemapService? service = owner;
+
+        public void Dispose() =>
+            Interlocked.Exchange(ref service, null)?.EndContentMutation();
+    }
+
+    // Access the cache only while holding stateLock; invalidation and insertion
+    // must be atomic with respect to the generation counter.
+    private string? ReadCached(string origin) =>
+        cache.TryGetValue<CachedSitemap>(cacheKey, out var cached) &&
+        cached is not null && cached.Origin == origin
+            ? cached.Xml : null;
 
     public async Task<string?> BuildAsync(
         string? configuredOrigin,
         CancellationToken ct = default)
     {
-        var origin =
-            PublicSeoUrls.ValidatedPublicOrigin(configuredOrigin);
-
+        var origin = PublicSeoUrls.ValidatedPublicOrigin(configuredOrigin);
         if (origin is null)
             return null;
 
-        var key = new CacheKey(origin);
+        ct.ThrowIfCancellationRequested();
+        lock (stateLock)
+        {
+            if (activeMutations != 0)
+                return null;
 
-        if (cache.TryGetValue<string>(key, out var cached))
-            return cached;
+            if (ReadCached(origin) is { } cached)
+                return cached;
+        }
 
         await gate.WaitAsync(ct);
-
         try
         {
-            if (cache.TryGetValue<string>(key, out cached))
-                return cached;
-
-            await using var scope =
-                scopeFactory.CreateAsyncScope();
-
-            var db = scope.ServiceProvider
-                .GetRequiredService<RevestikDbContext>();
-
-            var entries = await ReadEntriesAsync(db, ct);
-
-            var xml = PublicSeoSitemap.Build(origin, entries);
-
-            if (xml is not null)
+            long observedGeneration;
+            lock (stateLock)
             {
-                cache.Set(
-                    key,
-                    xml,
-                    TimeSpan.FromSeconds(60));
+                if (activeMutations != 0)
+                    return null;
+
+                if (ReadCached(origin) is { } cached)
+                    return cached;
+
+                observedGeneration = generation;
             }
 
-            return xml;
+            await using var scope = scopeFactory.CreateAsyncScope();
+            var db = scope.ServiceProvider.GetRequiredService<RevestikDbContext>();
+            var entries = await ReadEntriesAsync(db, ct);
+            var xml = PublicSeoSitemap.Build(origin, entries);
+
+            ct.ThrowIfCancellationRequested();
+            lock (stateLock)
+            {
+                // Discard an in-flight snapshot if a write started after the
+                // reads began, even if that write has already completed.
+                if (activeMutations != 0 || observedGeneration != generation)
+                    return null;
+
+                if (xml is not null)
+                    cache.Set(cacheKey, new CachedSitemap(origin, xml), CacheLifetime);
+
+                return xml;
+            }
         }
         finally
         {
@@ -260,5 +312,14 @@ public sealed class PublicSeoSitemapService(
                 System.Globalization.CultureInfo.InvariantCulture))
             .ToArray();
 
-    public void Dispose() => gate.Dispose();
+    private int disposed;
+
+    public void Dispose()
+    {
+        if (Interlocked.Exchange(ref disposed, 1) != 0)
+            return;
+
+        cache.Remove(cacheKey);
+        gate.Dispose();
+    }
 }

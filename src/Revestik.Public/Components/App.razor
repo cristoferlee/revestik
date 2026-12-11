@@ -2,6 +2,7 @@
 @using Revestik.Public.Hosting
 @inject NavigationManager Navigation
 @inject IConfiguration Configuration
+@inject PublicSeoIndexingConfiguration IndexingConfiguration
 @{
     // Do not advertise canonical URLs for local/pre-release routes.
     // Only enable once a verified HTTPS public base URL is configured.
@@ -27,9 +28,9 @@
 <head>
     <base href="/" />
     <meta charset="utf-8" />
-    @if (!PublicSeoResponse.UsesResolvedHead(Navigation.Uri))
+    @if (!PublicSeoPolicy.UsesResolvedHead(Navigation.Uri, IndexingConfiguration))
     {
-        <meta name="robots" content="@PublicSeoPolicy.HtmlDirective(knownRoute, isEditingSite, RequestContext?.Response.StatusCode)" />
+        <meta name="robots" content="@PublicSeoPolicy.ResolveHtmlDirective(IndexingConfiguration, RequestContext, knownRoute, isEditingSite, RequestContext?.Response.StatusCode, editorialLinks?.Canonical)" />
     }
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <meta name="color-scheme" content="light" />

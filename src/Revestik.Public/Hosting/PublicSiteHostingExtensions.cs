@@ -16,6 +16,10 @@ public static class PublicSiteHostingExtensions
     {
         services.AddRazorComponents().AddInteractiveServerComponents();
         services.AddCascadingAuthenticationState();
+        // Resolve the shared release prerequisites once per host. The current
+        // prelaunch policy and discovery endpoints do not consume them yet.
+        services.AddSingleton(_ => PublicSeoIndexingConfiguration.Resolve(
+            configuration, environment.IsProduction()));
         services.AddHttpClient<PublicCatalogReader>(client =>
         {
             client.BaseAddress = PublicApiAddress(configuration, environment);

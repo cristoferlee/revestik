@@ -57,7 +57,7 @@ See [DEVELOPMENT.md](DEVELOPMENT.md) for the current launch profile, URLs, and t
 
 ## Public website and editorial architecture
 
-The public website is a corporate presentation and lead-generation site, not a checkout marketplace or multi-tenant SaaS. Implemented public scope includes catalog, projects, Solutions, editorial pages, cart and preliminary quotation PDF. The FINAL-UX redesign is locally accepted through 10D; production rollout and formal commercial launch remain outstanding. See the [FINAL-UX-10 release record](FINAL-UX-10-RELEASE-READINESS.md).
+The public website is a corporate presentation and lead-generation site, not a checkout marketplace or multi-tenant SaaS. Implemented public scope includes catalog, projects, Solutions, editorial pages, cart and preliminary quotation PDF. The FINAL-UX redesign was locally accepted through 10D; later owner-reported production evidence is recorded in the README (2026-12-08). The SEO-02 candidate was locally verified on 2026-12-10; its deployment and formal commercial activation remain outstanding. See the [FINAL-UX-10 release record](FINAL-UX-10-RELEASE-READINESS.md).
 
 ### Catalog and data ownership
 
@@ -72,6 +72,18 @@ The public website is a corporate presentation and lead-generation site, not a c
 The target editing experience is **in-page editing on the real public site**, using `Revestik.Public` interactive server components. The server checks the active Identity session and the `Administrator` role on each editor render; edit-mode query/cookie state is a **preference**, not authentication. Administrative mutations are separately protected by authorization, CSRF checks, and validation.
 
 The legacy administrative iframe editor and message bridge were retired in commit `9cbd7d4`; the independent PDF preview iframe is not part of that cleanup.
+
+### Commercial indexing and discovery (SEO-02)
+
+`PublicSeoIndexingConfiguration` resolves immutable host-scoped prerequisites: Production environment, an explicitly true `PublicSite:IndexingEnabled`, and the validated public origin `https://revestikcr.com` from `PublicSite:BaseUrl`. Missing, invalid or disabled configuration retains prelaunch. Request eligibility additionally requires HTTPS and the approved host/port; client Host values never construct canonical origins.
+
+`PublicSeoPolicy` coordinates HTTP robots directives and the SSR head in `App.razor` / `PublicSeoLinks.razor`. Eligible HTML needs verified canonical content and a successful resolved response, not merely a route match or HTTP 200. Existing URL, language, metadata and structured-data generators remain the authority for canonical, reciprocal hreflang (Spanish `x-default`), public social metadata and structured data. Incomplete translations may render fallback content without becoming verified alternates. Media eligibility uses the reviewed anonymous endpoint identities and response metadata, reusing the existing publication and active-file checks; no additional SQL lookup is introduced by the robots decision.
+
+`PublicSeoDiscovery` serves `/robots.txt` and `/sitemap.xml`. The API registers the existing `PublicSeoSitemapService` as `IPublicSeoSitemapSource`; the public project defines that contract without a dependency on the API project. A standalone public host without a registered source retains prelaunch robots and returns 404 for the sitemap. A disabled sitemap does not resolve the source or query SQL. Commercial robots checks source registration without building a sitemap.
+
+The API generates XML on demand from SQL-authoritative visible categories, products with cover images, and published projects with the required translations and cover. The existing serializer emits stable localized URLs, reciprocal alternates, and up to five associated catalog/project images per detail entry; it excludes filter/query variants and does not create new image records. Bounds are 5,000 rows per source and 10,000 dynamic entries; overflow fails rather than silently truncating. The process-local memory cache expires after two hours, with a single generation gate, mutation leases and an atomic generation counter. A write invalidates before mutation and prevents stale overlapping reads from repopulating the cache. No background refresh, persistent snapshot, new service or schema change is introduced. The pre-existing Home output-cache eviction remains separate.
+
+This design assumes one serving API process for coherent invalidation. Direct SQL writes outside the covered API routes and multiple overlapping serving processes do not share the invalidation state; review these boundaries before changing the topology. See [OPERATIONS.md](OPERATIONS.md) and the [SEO-02 acceptance record](SEO-02-LOCAL-ACCEPTANCE.md).
 
 ## Business modules
 
